@@ -22,12 +22,12 @@
 /* 🎟 ゆう宝くじ売り場の画面（別ファイル。Worker の lottery* アクションを呼んで表示するだけ） */
 import { renderLottery, stopLottery } from "./yulottery.js?v=20261027-draw1";
 /* 🎊 ゆう番くじ（発売前のお知らせの画面） */
-import { renderBankuji, stopBankuji, BANKUJI_SALE_MS } from "./yubankuji.js?v=20261123-app1";
+import { renderBankuji, stopBankuji, BANKUJI_SALE_MS } from "./yubankuji.js?v=20261201-app2";
 //#endif
 import { renderYacht, stopYacht } from "./yuyacht.js?v=20261026-yacht6";
 import { renderBilliards, stopBilliards } from "./yubilliards.js?v=20261112-all1";
-import { renderKeshi, stopKeshi } from "./yukeshi.js?v=20261123-app1";
-import { eraserIcon, keshiLeagueTag } from "./yukeshi-core.js?v=20261123-app1";
+import { renderKeshi, stopKeshi } from "./yukeshi.js?v=20261201-app2";
+import { eraserIcon, keshiLeagueTag } from "./yukeshi-core.js?v=20261201-app2";
 //#if WEB
 /* 🌈 確変台のパネル（台の一覧の上）。抽選・先着・通知設定。Worker の kaku* アクションを呼んで表示するだけ */
 import { kakuInit, kakuPanelHtml, kakuBind, kakuMachineInfo, startKaku, stopKaku, refreshKaku } from "./yukaku.js?v=20261027-move2";
@@ -175,7 +175,11 @@ function render() {
     return renderKeshi({ root: rootEl, api, esc, leagueFirst: first, openRooms: () => { if (typeof deps.openGame === "function") deps.openGame("keshi"); }, onBack: () => { state.screen = "shop"; render(); } });
   }
   if (state.screen === "billiards" && !state.billiardsAllowed) { renderMessage("🚧 現在準備中です", "このお店はまだ公開されていません。公開までもうしばらくお待ちください。"); rootEl.insertAdjacentHTML("beforeend", `<button type="button" class="yw-back" id="ywBackShop">← お店の一覧へ</button>`); $("#ywBackShop")?.addEventListener("click", () => { state.screen = "shop"; render(); }); return; }
+//#if WEB
   if (state.screen === "billiards") return renderBilliards({ root: rootEl, esc, openRooms: () => { if (typeof deps.openGame === "function") deps.openGame("billiards"); }, adminNote: state.billiardsPublished ? "" : "管理者だけに見えています（一般ユーザーには「準備中」）。コインは使いません。", onBack: () => { state.screen = "shop"; render(); } });
+//#else
+//@   if (state.screen === "billiards") return renderBilliards({ root: rootEl, esc, openRooms: () => { if (typeof deps.openGame === "function") deps.openGame("billiards"); }, onBack: () => { state.screen = "shop"; render(); } });
+//#endif
   if (state.screen === "yacht") return renderYacht({ root: rootEl, api, esc, openRooms: () => { if (typeof deps.openGame === "function") deps.openGame("yacht"); }, onBack: () => { state.screen = "shop"; render(); } });
 //#if WEB
   if (state.screen === "lobby") return renderLobby();
@@ -250,6 +254,7 @@ const slotShopCards = (blocked) => `<button type="button" class="yw-shop-card${b
 //#endif
 function renderShop() {
   const blocked = !state.published && !state.isTopAdmin;
+//#if WEB
   const adminPanel = state.isTopAdmin ? `${slotAdminBlock()}
     <div class="yw-admin"><span>管理者メニュー：ヨットの公開状態 <b>${state.yachtPublished ? "公開中" : "非公開（準備中）"}</b></span>
       <button type="button" id="ywToggleYacht" class="yw-btn yw-btn-sub">${state.yachtPublished ? "非公開にする" : "公開する"}</button></div>
@@ -257,6 +262,9 @@ function renderShop() {
       <button type="button" id="ywToggleKeshi" class="yw-btn yw-btn-sub">${state.keshiPublished ? "非公開にする" : "公開する"}</button></div>
     <div class="yw-admin"><span>管理者メニュー：ビリヤードの公開状態 <b>${state.billiardsPublished ? "公開中（サポーター限定）" : "非公開（準備中）"}</b></span>
       <button type="button" id="ywToggleBilliards" class="yw-btn yw-btn-sub">${state.billiardsPublished ? "非公開にする" : "公開する"}</button></div>` : "";
+//#else
+//@   const adminPanel = "";
+//#endif
   const invited = new Set(typeof deps.pendingInviteTypes === "function" ? deps.pendingInviteTypes() : []);
   const gameCards = GAME_SHOPS.map((g) => `<button type="button" class="yw-shop-card${g.soon ? " is-soon" : ""}" data-game="${g.id}">
         <div class="yw-shop-banner ${g.cls}"><span>${g.icon}</span></div>

@@ -16,5 +16,6 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
+      - run: npm install --prefix ios-app --no-audit --no-fund
       - run: node --test ios-app/test/build-www.test.mjs
       - run: node ios-app/build-www.mjs "$RUNNER_TEMP/www"

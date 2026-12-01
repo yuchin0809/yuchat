@@ -17,7 +17,7 @@ export const EXCLUDE_FILES = new Set([
   "derby-extra.js", "derby-odds.js", "derby-show.js",
   "yulottery.js", "yulotteryshow.js", "yubankuji.js",
   "yukaku.js", "yukakuwinners.js", "yuticket.js", "yurank.js", "yuworld-fx.js",
-  "yueconomy-admin.js", "yukeshi-admin.js",
+  "yueconomy-admin.js", "yukeshi-admin.js", "yusupporter.js",
   "firebase-messaging-sw.js"
 ]);
 const INCLUDE_DIRS = ["assets", "icons", "vendor", "mart-img"];
@@ -25,7 +25,7 @@ const INCLUDE_EXT = new Set([".html", ".css", ".js", ".json", ".png", ".jpg", ".
 const ROOT_JSON_OK = new Set(["manifest.json"]);
 
 /* 書き出した中に、あってはいけない言葉（賭けに関係するもの）。「yuslot」は、サーバーの窓口の名前（ヨットや消しバトも使う）なので、対象にしない */
-const FORBIDDEN_CI = /ダービー|競馬|馬券|オッズ|スロット|宝くじ|番くじ|確変|ゆうスロ|lottery|bankuji|kaku|jackpot|ジャックポット|ywOpenSlot/i;
+const FORBIDDEN_CI = /ダービー|競馬|馬券|オッズ|スロット|宝くじ|番くじ|確変|ゆうスロ|lottery|bankuji|kaku|jackpot|ジャックポット|ywOpenSlot|サポーター|YuChatApp|管理者メニュー|管理者だけ/i;   // サポーター（有料）・管理者の画面・アプリかどうかの見分けも、アプリには入れない
 const FORBIDDEN_CS = /(?<![A-Za-z])derby|Derby|DERBY/;   // orderBy のような、関係ない英単語に当たらないように、大文字・小文字を区別する
 export const FORBIDDEN = { test: (line) => FORBIDDEN_CI.test(line) || FORBIDDEN_CS.test(line) };
 
@@ -139,8 +139,25 @@ function listFiles(root) {
 }
 
 const TEXT_EXT = new Set([".html", ".css", ".js", ".json", ".svg", ".webmanifest"]);
-/* 出力先に書き出す。戻り値：{ files, problems }（problems：残っていた賭けの言葉の場所） */
-export function build(outDir = path.join(ROOT, "ios-app", "www"), root = ROOT, keepLines = false) {
+
+// コメントを消す（アプリに入れるコードに、説明の文章を残さない）。JS・CSS は esbuild（空白とコメントだけを詰める。名前は変えない）、HTML は <!-- --> を消す
+let esbuild = null;
+async function loadEsbuild() {
+  if (esbuild) return esbuild;
+  const { createRequire } = await import("node:module");
+  esbuild = createRequire(path.join(ROOT, "ios-app", "package.json"))("esbuild");
+  return esbuild;
+}
+export async function stripComments(text, ext) {
+  if (ext === ".html") return text.replace(/<!--[\s\S]*?-->/g, "");
+  if (ext !== ".js" && ext !== ".css") return text;
+  const eb = await loadEsbuild();
+  const r = await eb.transform(text, { loader: ext === ".css" ? "css" : "js", format: ext === ".js" ? "esm" : undefined, minifyWhitespace: true, legalComments: "none", target: "es2020", charset: "utf8" });
+  // JS の中の文字列に書いた CSS のコメント（esbuild は文字列の中を触らない）も消す。引用符・バッククォート・* を含まない、空白や ; { } のあとのものだけ（image/* などは消さない）
+  return ext === ".js" ? r.code.replace(/(?<=[\s;{}])\/\*[^`'"*]*\*\//g, "") : r.code;
+}
+/* 出力先に書き出す。戻り値：{ files, problems }（problems：残っていた賭けの言葉の場所）。strip：コメントを消す（keepLines のときは消さない） */
+export async function build(outDir = path.join(ROOT, "ios-app", "www"), root = ROOT, keepLines = false) {
   fs.rmSync(outDir, { recursive: true, force: true });
   fs.mkdirSync(outDir, { recursive: true });
   const files = listFiles(root), problems = [];
@@ -151,6 +168,7 @@ export function build(outDir = path.join(ROOT, "ios-app", "www"), root = ROOT, k
     if (!TEXT_EXT.has(ext)) { fs.copyFileSync(src, dst); continue; }
     let text = preprocess(fs.readFileSync(src, "utf8"), f, keepLines);
     if (ext === ".css") text = stripCss(text);
+    if (!keepLines && !f.startsWith("vendor")) text = await stripComments(text, ext);
     fs.writeFileSync(dst, text);
     if (ext !== ".json" || f === "manifest.json") text.split("\n").forEach((line, i) => { if (FORBIDDEN.test(line)) problems.push(`${f}:${i + 1}: ${line.trim().slice(0, 90)}`); });
   }
@@ -159,7 +177,7 @@ export function build(outDir = path.join(ROOT, "ios-app", "www"), root = ROOT, k
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const out = process.argv[2] ? path.resolve(process.argv[2]) : undefined;
-  const { files, problems } = build(out);
+  const { files, problems } = await build(out);
   console.log(`${files.length} 個のファイルを書き出しました`);
   if (problems.length) {
     console.error(`賭けに関係する言葉が ${problems.length} か所残っています：`);

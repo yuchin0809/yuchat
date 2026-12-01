@@ -28,6 +28,7 @@
         /* 画面の拡大・縮小（ピンチ・ダブルタップ）はしない */
         ["gesturestart", "gesturechange", "gestureend"].forEach(function (t) { document.addEventListener(t, function (e) { e.preventDefault(); }); });
     </script>
+<!--#if WEB-->
     <script>
         /* iPhone アプリ（Web版を包んだもの）の目印。Google ログインは、アプリの中では使えない（Google が断る）ので隠す */
         if (/YuChatApp/.test(navigator.userAgent)) document.documentElement.classList.add("native-app");
@@ -36,6 +37,10 @@
         /* iPhone アプリ：Web版のページを外から読み込んでいるので、通知などの部品を呼ぶための Capacitor の本体（@capacitor/core 6.2.0）を、ここで読み込む */
         if (document.documentElement.classList.contains("native-app")) document.write('<script src="./vendor/capacitor.js"><\/script>');
     </script>
+<!--#else-->
+<!--@     <script>document.documentElement.classList.add("native-app");</script> @-->
+<!--@     <script src="./vendor/capacitor.js"></script> @-->
+<!--#endif-->
 
     <link
         rel="manifest"
@@ -44,7 +49,7 @@
 
     <link
         rel="stylesheet"
-        href="./style.css?v=20261123-app1"
+        href="./style.css?v=20261201-app2"
     >
 
     <!-- 起動を早くするため、アプリ本体の読み込みと並べて Firebase の部品と接続先を先に準備する -->
@@ -144,12 +149,14 @@
         </p>
 
 
+<!--#if WEB-->
         <button
             id="googleLoginButton"
             class="primary"
         >
             🔵 Googleでログイン
         </button>
+<!--#endif-->
 
 
         <button
@@ -295,6 +302,7 @@
             placeholder="名前を入力"
             autocomplete="off"
         >
+<!--#if WEB-->
         <p class="invite-code-note">
             新しく始めるには、友達からもらった招待コードが必要です
         </p>
@@ -306,6 +314,7 @@
             autocomplete="off"
             autocapitalize="characters"
         >
+<!--#endif-->
 
 
         <button
@@ -365,12 +374,14 @@
 
         <div id="recoverAuthStep">
 
+<!--#if WEB-->
             <button
                 id="recoverGoogleButton"
                 class="primary"
             >
                 🔵 Googleでログイン
             </button>
+<!--#endif-->
 
             <button
                 id="recoverGuestButton"
@@ -696,6 +707,7 @@
         </button>
 
 
+<!--#if WEB-->
         <!-- 管理者だけに表示（👤 ユーザー管理） -->
         <button
             id="userManageTabButton"
@@ -709,6 +721,7 @@
                 <span class="tab-label-long">ユーザー管理</span><span class="tab-label-short">管理</span>
             </span>
         </button>
+<!--#endif-->
 
     </nav>
 
@@ -1489,6 +1502,7 @@
                         </div>
                     </div>
 
+<!--#if WEB-->
                     <!-- 管理者だけに表示（お知らせ管理） -->
                     <div
                         id="announcementAdminPanel"
@@ -1529,6 +1543,7 @@
                             class="admin-list"
                         ></div>
                     </div>
+<!--#endif-->
 
                     <div
                         id="announcementsList"
@@ -1541,6 +1556,7 @@
 
 
 
+<!--#if WEB-->
             <!-- ==================================================
                  👤 ユーザー管理（管理者だけ。一覧・詳細は script.js が描く）
             ================================================== -->
@@ -1605,6 +1621,7 @@
                 </div>
 
             </section>
+<!--#endif-->
 
 
 
@@ -1632,7 +1649,9 @@
                     </div>
 
                     <!-- ⭐ サポーター（有料プラン）の案内・設定への入口。Web版にも出す -->
+<!--#if WEB-->
                     <div id="supporterCard" class="supporter-card"></div>
+<!--#endif-->
 
                     <!-- アプリ版（スマホ）：ヘッダーから移したプロフィールと操作 -->
                     <div class="app-only app-account">
@@ -1805,7 +1824,7 @@
      OFF のとき（とテスト環境）は、data-app-src のアプリ本体を読み込む -->
 <script
     src="./maintenance.js?v=20261009-maint-quota"
-    data-app-src="./script.js?v=20261123-app1"
+    data-app-src="./script.js?v=20261201-app2"
 ></script>
 <!-- 🔄 サイトが新しくなったら、画面の上に「アップデート」を出す（yuupdate.js） -->
 <script type="module" src="./yuupdate.js?v=20261111-up3"></script>
