@@ -8,9 +8,9 @@
 ========================================================= */
 
 //#if WEB
-import { partArt, kakuArt, prizeArt } from "./yumart-art.js?v=20261123-app1";
+import { partArt, kakuArt, prizeArt } from "./yumart-art.js?v=20261201-app2";
 //#else
-//@ import { partArt } from "./yumart-art.js?v=20261123-app1";
+//@ import { partArt } from "./yumart-art.js?v=20261201-app2";
 //#endif
 
 let deps = null, root = null, stylesDone = false, token = 0;
@@ -126,7 +126,11 @@ function draw() {
     ${S.paused ? `<div class="ym-card ym-warn">⏸ いまゆうマートは一時お休み中です（買う・出品はできません）</div>` : ""}
     ${note ? `<div class="ym-note ${note.bad ? "bad" : "ok"}">${esc(note.text)}</div>` : ""}
     <div class="ym-tabs">${tabs.map(([k, label]) => `<button type="button" class="ym-tab${tab === k ? " on" : ""}" data-tab="${k}">${label}${k === "mine" && alerts ? ` <b class="ym-dot">${alerts}</b>` : ""}</button>`).join("")}</div>
+//#if WEB
     <div id="ymBody"></div>${S.isTopAdmin ? `<div id="ymAdmin"></div>` : ""}`;
+//#else
+//@     <div id="ymBody"></div>`;
+//#endif
   root.querySelectorAll(".ym-tab").forEach((b) => b.addEventListener("click", () => { tab = b.dataset.tab; note = null; draw(); }));
   if (tab === "buy") drawBuy(); else if (tab === "sell") drawSell(); else drawMine();
   if (S.isTopAdmin) drawAdmin();
@@ -391,6 +395,7 @@ async function run(fn) {
   if (my === token) await refresh(my);
 }
 
+//#if WEB
 /* ---------- 管理者（最上位管理者だけ） ---------- */
 function drawAdmin() {
   const el = $("#ymAdmin"); if (!el) return;
@@ -409,6 +414,9 @@ function adminHtml() {
 function bindAdmin() {
   root.querySelectorAll("[data-rm]").forEach((b) => b.addEventListener("click", () => { if (confirm("この出品を強制的に取り下げて、持ち主に戻しますか？")) run(async () => { await api("martAdmin", { op: "remove", id: b.dataset.rm }); adminData = null; return "取り下げさせました"; }); }));
 }
+//#else
+//@ function drawAdmin() {}
+//#endif
 
 function injectStyles() {
   if (stylesDone && document.getElementById("yumart-styles")) return;

@@ -71,7 +71,11 @@ function nowBox() {
 function render() {
   if (!root) return;
   const c = st.conf, f = st.feed;
+//#if WEB
   const admin = c?.isAdmin ? `<p class="yr-note">${c.published ? "公開中（ベータ版・全員に見えています）" : "管理者だけに見えています（まだ公開していません）"}</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="yr-btn" id="yrPub">${c.published ? "非公開にする" : "全員に公開する"}</button><button class="yr-btn" id="yrTest">テスト投稿（いつでも）</button></div>` : "";
+//#else
+//@   const admin = "";
+//#endif
   root.innerHTML = `<div class="yr"><div class="yr-top"><h2>📸 YuSnap（ベータ版）</h2><button class="yr-btn" id="yrReload">更新</button></div>${st.error ? `<p class="yr-note">${esc(st.error)}</p>` : ""}${admin}
     ${f ? `<div class="yr-card" id="yrNow">${nowBox()}</div>` : ""}
     ${f && f.locked && f.locked.length ? `<div class="yr-card"><b>🔒 投稿した友達</b><p class="yr-note" style="margin:4px 0">自分が投稿すると、写真が見られます</p>${f.locked.map((l) => `<div class="yr-locked">👤 ${esc(l.name)}<small>${l.date === f.today ? "きょう" : "きのう"}・投稿ずみ</small></div>`).join("")}</div>` : ""}

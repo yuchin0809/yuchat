@@ -26,9 +26,9 @@ test("stripCss：賭けの言葉を含むルール・セレクタだけ取り、
   assert.ok(!FORBIDDEN.test(out));
 });
 
-test("build：賭けの言葉がどのファイルにも残らず、賭け系のファイルは入らず、JS の文法が正しい", () => {
+test("build：賭けの言葉がどのファイルにも残らず、賭け系のファイルは入らず、JS の文法が正しい", async () => {
   const out = fs.mkdtempSync(path.join(os.tmpdir(), "www-"));
-  const { files, problems } = build(out);
+  const { files, problems } = await build(out);
   assert.deepEqual(problems, []);
   for (const f of EXCLUDE_FILES) assert.equal(fs.existsSync(path.join(out, f)), false, f);
   assert.ok(files.includes("index.html") && files.includes("script.js"));
@@ -50,14 +50,28 @@ test("サイト（元のファイルのまま配る）：JS が文法エラー�
   }
 });
 
-test("#else 側の行は、元のファイルではコメントになっていて、アプリ用に書き出すとコメントが外れる", () => {
+test("#else 側の行は、元のファイルではコメントになっていて、アプリ用に書き出すとコメントが外れる", async () => {
   assert.equal(preprocess(["//#if WEB", "a", "//#else", "//@   b();", "//#endif"].join("\n")), "  b();");
   assert.equal(preprocess(["<!--#if WEB-->", "<p>w</p>", "<!--#else-->", "<!--@ <p>a</p> @-->", "<!--#endif-->"].join("\n")), "<p>a</p>");
   const out = fs.mkdtempSync(path.join(os.tmpdir(), "www-"));
-  const { files } = build(out);
+  const { files } = await build(out);
   for (const f of files.filter((x) => /\.(js|html)$/.test(x) && !x.startsWith("vendor"))) {
     const t = fs.readFileSync(path.join(out, f), "utf8");
     assert.ok(!/^\s*\/\/@ /m.test(t) && !/<!--@ /.test(t), `${f}: コメントが残っている`);
+  }
+  fs.rmSync(out, { recursive: true, force: true });
+});
+
+test("アプリ用の書き出し：コメントが残らない。サポーター・管理者の画面・アプリかどうかの見分けが入っていない", async () => {
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), "www-"));
+  const { files } = await build(out);
+  const html = fs.readFileSync(path.join(out, "index.html"), "utf8");
+  assert.ok(!html.includes("<!--"), "HTML のコメントが残っていない");
+  for (const id of ["userManageView", "userManageTabButton", "announcementAdminPanel", "supporterCard", "googleLoginButton"]) assert.ok(!html.includes(`id="${id}"`), id);
+  assert.ok(!files.includes("yusupporter.js"));
+  for (const f of files.filter((x) => x.endsWith(".js") && !x.startsWith("vendor"))) {
+    const t = fs.readFileSync(path.join(out, f), "utf8");
+    assert.ok(!/^\s*\/\//m.test(t) && !/\/\*\s/.test(t), `${f}: コメントが残っている`);
   }
   fs.rmSync(out, { recursive: true, force: true });
 });

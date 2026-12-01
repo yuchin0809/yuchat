@@ -41,13 +41,16 @@ jobs:
           [ -n "$X" ] && sudo xcode-select -s "$X/Contents/Developer"
           xcodebuild -version
 
-      - name: アプリに入れる画面を作る（賭けの機能を、最初から入れない版。残っていたらここで失敗する）
+      - name: Capacitor などを入れる
+        working-directory: ios-app
+        run: npm install --no-audit --no-fund
+
+      - name: アプリに入れる画面を作る（賭けの機能・サポーター・管理者の画面を、最初から入れない版。コメントも消す。残っていたらここで失敗する）
         run: node ios-app/build-www.mjs
 
-      - name: Capacitor を入れて、iOS のプロジェクトを作る
+      - name: iOS のプロジェクトを作る
         working-directory: ios-app
         run: |
-          npm install --no-audit --no-fund
           npx cap add ios
           npx cap sync ios
 

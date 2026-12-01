@@ -791,6 +791,7 @@ authToLoginButton?.addEventListener("click", () => {
    名前画面
 ========================================================= */
 
+//#if WEB
 /* ⭐ サポーター：Worker（/supporter）を呼ぶ。index＝全員ぶんの目印の一覧／me＝自分の状態／setPrefs・records・request＝サポーターの操作 */
 async function callSupporterApi(action, payload = {}) {
   if (!currentUser) throw Object.assign(new Error("not_logged_in"), { code: "not_logged_in" });
@@ -870,6 +871,14 @@ function renderSupporterCard() {
   go.addEventListener("click", openSupporterScreen);
   card.append(mark, text, go);
 }
+
+//#else
+//@ let supporterLoadSeq = 0, supporterLoadedAt = 0, supporterUnlockQueued = false;
+//@ function loadSupporterData() {}
+//@ function refreshSupporterLook() {}
+//@ function decorateSupporterName() {}
+//@ function renderSupporterCard() {}
+//#endif
 
 /* 🎟 招待コード：Worker（/invite）を呼ぶ。create＝自分のコード、redeem＝友達のコードを使う */
 async function callInviteApi(action, payload = {}) {
@@ -4177,7 +4186,7 @@ function lazyCaller(mod, name) {
 const adminCfg = () => ({ callAdmin: (action, payload) => callAdminApi(action, payload), isAdmin: () => isAdminUser(), esc: (v) => escapeHTML(v) });
 
 /* 🎡 ゆうワールド（お店の一覧）。トークン・ユーザー名・最上位管理者かどうかは呼ばれた時点の状態を使う */
-const lazyYuWorld = lazyModule("./yuworld.js?v=20261123-app1", (m) => m.initYuWorld({
+const lazyYuWorld = lazyModule("./yuworld.js?v=20261201-app2", (m) => m.initYuWorld({
   openGame: (type) => openGameFromWorld(type),
   pendingInviteTypes: () => pendingGameInvites.map((invite) => invite.gameType),
   endpoint: NOTIFY_ENDPOINT.replace(/\/notify$/, "/yuslot"),
@@ -4216,7 +4225,7 @@ async function loadYurealConfig() {
 }
 
 /* 🏪 ゆうマート */
-const lazyYuMart = lazyModule("./yumart.js?v=20261123-app1", (m) => m.initYuMart({
+const lazyYuMart = lazyModule("./yumart.js?v=20261201-app2", (m) => m.initYuMart({
   endpoint: NOTIFY_ENDPOINT.replace(/\/notify$/, "/yuslot"),
   getToken: () => currentUser.getIdToken(),
   getUsername: () => username
@@ -4257,7 +4266,7 @@ const economyAdminReset = lazyCaller(lazyEconomyAdmin, "economyAdminReset");
 
 /* 🎲 ヨット / 🥊 消しバトの部屋の描画：読み込み前は準備中の表示を出し、読み込めたらもう一度描く */
 const lazyYachtRoom = lazyModule("./yuyacht.js?v=20261026-yacht6");
-const lazyKeshiRoom = lazyModule("./yukeshi-room.js?v=20261123-app1");
+const lazyKeshiRoom = lazyModule("./yukeshi-room.js?v=20261201-app2");
 const lazyBilliardsRoom = lazyModule("./yubilliards.js?v=20261112-all1");
 function lazyRoomRenderer(mod, name) {
   return (boardEl, room, c) => {
@@ -6545,7 +6554,7 @@ async function promptAdminRename(oldName) {
     if (isDerbyViewActive()) loadDerbyCoinRanking();
 //#endif
   } catch (error) {
-    const messages = { USER_NOT_FOUND: "そのユーザーは見つかりませんでした（すでに名前が変わった可能性があります）。", NAME_TAKEN: "その名前はすでに使われています。", NOT_ADMIN: "管理者だけが変更できます。" };
+    const messages = { USER_NOT_FOUND: "そのユーザーは見つかりませんでした（すでに名前が変わった可能性があります）。", NAME_TAKEN: "その名前はすでに使われています。", NOT_ADMIN: "変更する権限がありません。" };
     if (!messages[error.message]) console.error("管理者の名前変更エラー:", error);
     alert(messages[error.message] || "名前の変更に失敗しました。");
     rankingCache = null;
@@ -6598,6 +6607,7 @@ async function checkRenamedByAdmin() {
 
 const ADMIN_ENDPOINT = NOTIFY_ENDPOINT.replace(/\/notify$/, "/admin");
 const ECONOMY_ENDPOINT = NOTIFY_ENDPOINT.replace(/\/notify$/, "/economy");
+//#if WEB
 const ADMIN_PASSWORD_MIN_LENGTH = 8;
 const ADMIN_PASSWORD_MAX_LENGTH = 128;
 
@@ -6667,6 +6677,8 @@ function describeAdminError(error) {
   return `処理できませんでした（${code || "不明なエラー"}）。`;
 }
 
+//#endif
+
 /* 💰 ゆう経済：本人の操作を Worker（残高・締切・結果などをサーバーで検証）に頼む。
    ログインしていない・ネットワークエラーのときは code を付けた Error を投げる */
 async function callEconomyApi(action, payload = {}) {
@@ -6705,6 +6717,7 @@ async function callAdminApi(action, payload = {}) {
   return json;
 }
 
+//#if WEB
 function updateUserManageVisibility() {
   const admin = isAdminUser();
   userManageTabButton?.classList.toggle("hidden", !admin);
@@ -7486,6 +7499,11 @@ userManageView?.addEventListener("click", (event) => {
   const item = event.target.closest("[data-um-uid]");
   if (item) openUserManageDetail(item.dataset.umUid);
 });
+//#else
+//@ function updateUserManageVisibility() {}
+//@ function resetUserManageState() {}
+//@ function openUserManageView() {}
+//#endif
 
 
 function toDateValue(value) {

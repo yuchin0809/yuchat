@@ -26,7 +26,7 @@ const MESSAGES = {
   network: "サーバーに接続できませんでした。時間をおいてもう一度お試しください。",
   NOT_LOGGED_IN: "ログインしてください。",
   NO_USER: "ユーザー情報が見つかりません。",
-  not_admin: "管理者だけが操作できます。"
+  not_admin: "この操作はできません。"
 };
 const messageOf = (error) => MESSAGES[error?.economyCode || error?.code] || "処理できませんでした。時間をおいてもう一度お試しください。";
 

@@ -3,7 +3,6 @@
   "appName": "ゆうChat",
   "webDir": "www",
   "ios": {
-    "appendUserAgent": "YuChatApp",
     "contentInset": "never",
     "backgroundColor": "#ffffff"
   },

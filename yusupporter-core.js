@@ -118,6 +118,7 @@ export function ensureMarkDefs() {
 }
 
 /* 名前の横に付ける目印の要素。size は px */
+//#if WEB
 export function buildSupporterMark(entry, size = 15) {
   ensureMarkDefs();
   const span = document.createElement("span");
@@ -128,6 +129,9 @@ export function buildSupporterMark(entry, size = 15) {
   span.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 104 104" aria-hidden="true"><use href="#yuSupMark"></use></svg>`;
   return span;
 }
+//#else
+//@ export function buildSupporterMark() { return document.createElement("span"); }
+//#endif
 
 /* 名前の文字に、色を付ける（サポーターの名前の色） */
 export function applyNameStyle(el, entry) {
