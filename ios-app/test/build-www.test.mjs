@@ -69,6 +69,8 @@ test("アプリ用の書き出し：コメントが残らない。サポータ�
   assert.ok(!html.includes("<!--"), "HTML のコメントが残っていない");
   for (const id of ["userManageView", "userManageTabButton", "announcementAdminPanel", "supporterCard", "googleLoginButton"]) assert.ok(!html.includes(`id="${id}"`), id);
   assert.ok(!files.includes("yusupporter.js"));
+  assert.ok(!files.includes("invite.html"));
+  for (const f of files.filter((x) => /\.(js|html)$/.test(x) && !x.startsWith("vendor"))) assert.ok(!/href="\.\/[^"]*"\s+target="_blank"/.test(fs.readFileSync(path.join(out, f), "utf8")), `${f}: アプリの中のページを、別の窓で開こうとしている`);
   for (const f of files.filter((x) => x.endsWith(".js") && !x.startsWith("vendor"))) {
     const t = fs.readFileSync(path.join(out, f), "utf8");
     assert.ok(!/^\s*\/\//m.test(t) && !/\/\*\s/.test(t), `${f}: コメントが残っている`);

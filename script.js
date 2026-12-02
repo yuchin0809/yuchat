@@ -762,6 +762,7 @@ async function resolveAuthState(user) {
 }
 
 function handleSignedOut() {
+  document.getElementById("termsOverlay")?.remove(); termsAsked = false;   // ログアウトしたら、規約の同意の画面も閉じる
   supporterLoadSeq++; supporterLoadedAt = 0; supporterUnlockQueued = false; setMySupporter(null); setSupporterIndex({});
   authResolveSeq++;
   appSessionSeq++;

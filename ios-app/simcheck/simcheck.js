@@ -46,11 +46,12 @@
     input.value = NAME;
     input.dispatchEvent(new Event("input", { bubbles: true }));
     el("startChatButton").click();
-    await wait(() => el("termsYes") || vis("app"), 40000, "ゲストで始められない");
-    if (el("termsYes")) { el("termsYes").click(); log("step: 規約に同意"); }
-    await wait(() => vis("app") && !el("termsYes"), 40000, "アプリの画面が出ない");
+    await wait(() => vis("app"), 40000, "ゲストで始められない（アプリの画面が出ない）");
     log("step: アプリの画面", NAME);
-    await sleep(3000);
+    // 規約の同意の画面（少しあとに出る）。人と同じように「同意して使う」を押す
+    try { await wait(() => el("termsYes"), 15000, "規約の画面"); el("termsYes").click(); await wait(() => !el("termsOverlay"), 20000, "規約の同意が保存できない"); log("step: 規約に同意"); }
+    catch (e) { if (el("termsOverlay")) throw e; log("規約の画面は出なかった"); }
+    await sleep(2000);
     for (const v of ["chat", "play", "yuworld", "mart", "economy", "announcements", "yureal", "mypage"]) {
       const b = document.querySelector(`button[data-view="${v}"]`);
       if (!b || !b.getClientRects().length) { log("tab skip", v); continue; }
@@ -71,11 +72,34 @@
         }
       }
     }
+    // 「あそぶ」画面のボタン（ゆうワールド・消しバト・ゆう経済など）も、全部押す
+    const playTab = document.querySelector('button[data-view="play"]');
+    const tiles = [...document.querySelectorAll(".play-tile[data-goto]")].map((t) => [t.dataset.goto, t.dataset.gameOpen || ""]);
+    for (const [goto, game] of tiles) {
+      playTab.click(); await sleep(1500);
+      const t = document.querySelector(`.play-tile[data-goto="${goto}"]${game ? `[data-game-open="${game}"]` : ":not([data-game-open])"}`);
+      if (!t || !t.getClientRects().length) { log("tile skip", goto, game); continue; }
+      t.click(); await sleep(3500);
+      log("tile", goto, game, "→", document.body.dataset.view);
+      if (goto === "yuworld" && !game) {
+        const games = [...new Set([...document.querySelectorAll("#yuworldView [data-game], #yuworldView .yw-shop-card[id]")].map((x) => x.dataset.game || `#${x.id}`))];
+        for (const g of games) {
+          playTab.click(); await sleep(1200);
+          document.querySelector('.play-tile[data-goto="yuworld"]:not([data-game-open])').click(); await sleep(2500);
+          const card = g.startsWith("#") ? document.querySelector(g) : document.querySelector(`#yuworldView [data-game="${g}"]`);
+          if (!card) { log("yuworld skip", g); continue; }
+          card.click(); await sleep(3500);
+          log("yuworld", g);
+          document.querySelectorAll(".modal-overlay .modal-close, .group-modal [data-close], .yw-back").forEach((b) => { try { b.click(); } catch (_) { /* なし */ } });
+        }
+      }
+    }
     document.querySelector('button[data-view="mypage"]').click();
     await sleep(1500);
     el("deleteAccountButton").click();
     await wait(() => vis("loginScreen"), 40000, "アカウント削除のあと、ログイン画面に戻らない");
     log("step: アカウント削除");
+    if (el("termsOverlay")) throw new Error("ログアウトのあとも、規約の画面が残っている");
   }
   run().then(() => {
     const ok = errors.length === 0;

@@ -17,7 +17,7 @@ export const EXCLUDE_FILES = new Set([
   "derby-extra.js", "derby-odds.js", "derby-show.js",
   "yulottery.js", "yulotteryshow.js", "yubankuji.js",
   "yukaku.js", "yukakuwinners.js", "yuticket.js", "yurank.js", "yuworld-fx.js",
-  "yueconomy-admin.js", "yukeshi-admin.js", "yusupporter.js",
+  "yueconomy-admin.js", "yukeshi-admin.js", "yusupporter.js", "invite.html",
   "firebase-messaging-sw.js"
 ]);
 const INCLUDE_DIRS = ["assets", "icons", "vendor", "mart-img"];
@@ -169,6 +169,8 @@ export async function build(outDir = path.join(ROOT, "ios-app", "www"), root = R
     let text = preprocess(fs.readFileSync(src, "utf8"), f, keepLines);
     if (ext === ".css") text = stripCss(text);
     if (!keepLines && !f.startsWith("vendor")) text = await stripComments(text, ext);
+    // アプリの中のページ（./terms.html など）は、同じ画面で開く（target="_blank" だと、アプリの中では開かない）
+    if (ext === ".html" || ext === ".js") text = text.replace(/(href="\.\/[^"]*")\s+target="_blank"(\s+rel="noopener")?/g, "$1");
     fs.writeFileSync(dst, text);
     if (ext !== ".json" || f === "manifest.json") text.split("\n").forEach((line, i) => { if (FORBIDDEN.test(line)) problems.push(`${f}:${i + 1}: ${line.trim().slice(0, 90)}`); });
   }
