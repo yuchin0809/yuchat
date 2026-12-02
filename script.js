@@ -113,7 +113,12 @@ const NOTIFY_ENDPOINT = "https://yuuchat-notify.yuchin08092010.workers.dev/notif
 const firebaseApp = initializeApp(firebaseConfig);
 /* 端末や回線によって Firestore の通常の接続（WebChannel）が通らず、読み書きが返事待ちのまま止まることがある。
    通らないときだけ、自動で別の方式（ロングポーリング）に切り替える */
+//#if WEB
 const db = initializeFirestore(firebaseApp, { experimentalAutoDetectLongPolling: true });
+//#else
+//@ /* iPhone アプリ（WKWebView）では、自動で選ぶと最初の接続に時間がかかり、名前の確認などが時間切れになることがある。最初からロングポーリングを使う */
+//@ const db = initializeFirestore(firebaseApp, { experimentalForceLongPolling: true });
+//#endif
 /* iPhone アプリ（capacitor:// の画面）では、getAuth が Google ログイン用の部品をネットから読み込もうとして、ログインの確認が終わらない（「読み込み中」で止まる）。
    アプリでは initializeAuth で、保存場所だけを指定して使う（Google ログインはアプリに入れていない） */
 //#if WEB
