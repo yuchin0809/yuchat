@@ -23,6 +23,12 @@ export function renderKeshi(c) {
   $("#ykBack")?.addEventListener("click", back);
   return load(my);
 }
+//#if WEB
+const BELT_TAG = "<em>ベータ版</em>";
+//#else
+//@ const BELT_TAG = "";
+//#endif
+
 function back() { stopKeshi(); ctx.onBack(); }
 
 async function load(my) {
@@ -69,7 +75,7 @@ function drawShell() {
   ctx.root.innerHTML = `<div class="yk2-head"><button type="button" class="yw-back" id="ykBack">← お店の一覧</button><h2>${eraserIcon("ker-inline")} 消しバト</h2><div class="yk2-coins" id="ykCoins"></div></div>
     ${leagueBanner()}
     <button type="button" class="yk2-league-btn yk2-vs-btn" id="ykVs"><span>🥊</span><b>2人対戦</b><em>友達と1対1</em></button>
-    ${st.belt ? `<button type="button" class="yk2-league-btn yk2-belt-btn" id="ykBelt"><span>🍣</span><b>パーツを探す</b><em>ベータ版</em></button>` : ""}
+    ${st.belt ? `<button type="button" class="yk2-league-btn yk2-belt-btn" id="ykBelt"><span>🍣</span><b>パーツを探す</b>${BELT_TAG}</button>` : ""}
     <button type="button" class="yk2-league-btn yk2-prac-btn" id="ykPractice"><span>🎯</span><b>試し打ち</b><em>いま選んでいる組み合わせで</em></button>
     <p class="yk2-note">パーツを買って、自分だけの最強の消しゴムを作ろう！ パーツは、いくつか選んでまとめて買えます。</p>
     <div class="yk2-stagebox"><div class="yk2-stage" id="ykStage"><div class="yk2-fallback">${eraserIcon("ker-big")}</div></div><div class="yk2-rating" id="ykRating"></div></div>

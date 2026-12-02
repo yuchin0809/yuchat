@@ -79,6 +79,12 @@ const partInfo = (slot, variant) => {
   return { ...base, id: v, name: `${D.name}${base.name}`, price: base.price * D.price, m: up(base.m), s: up(base.s), b: up(base.b), z: up(base.z) };
 };
 const usedStat = (v) => (v > 0 ? Math.round(v * S.usedRate) : v);
+//#if WEB
+const adminSlot = () => (S.isTopAdmin ? `<div id="ymAdmin"></div>` : "");
+//#else
+//@ const adminSlot = () => "";
+//#endif
+
 function effectText(slot, variant) {
   const p = partInfo(slot, variant); if (!p) return "";
   const used = String(variant).endsWith("~u");
@@ -126,11 +132,7 @@ function draw() {
     ${S.paused ? `<div class="ym-card ym-warn">⏸ いまゆうマートは一時お休み中です（買う・出品はできません）</div>` : ""}
     ${note ? `<div class="ym-note ${note.bad ? "bad" : "ok"}">${esc(note.text)}</div>` : ""}
     <div class="ym-tabs">${tabs.map(([k, label]) => `<button type="button" class="ym-tab${tab === k ? " on" : ""}" data-tab="${k}">${label}${k === "mine" && alerts ? ` <b class="ym-dot">${alerts}</b>` : ""}</button>`).join("")}</div>
-//#if WEB
-    <div id="ymBody"></div>${S.isTopAdmin ? `<div id="ymAdmin"></div>` : ""}`;
-//#else
-//@     <div id="ymBody"></div>`;
-//#endif
+    <div id="ymBody"></div>${adminSlot()}`;
   root.querySelectorAll(".ym-tab").forEach((b) => b.addEventListener("click", () => { tab = b.dataset.tab; note = null; draw(); }));
   if (tab === "buy") drawBuy(); else if (tab === "sell") drawSell(); else drawMine();
   if (S.isTopAdmin) drawAdmin();

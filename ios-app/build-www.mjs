@@ -25,7 +25,7 @@ const INCLUDE_EXT = new Set([".html", ".css", ".js", ".json", ".png", ".jpg", ".
 const ROOT_JSON_OK = new Set(["manifest.json"]);
 
 /* 書き出した中に、あってはいけない言葉（賭けに関係するもの）。「yuslot」は、サーバーの窓口の名前（ヨットや消しバトも使う）なので、対象にしない */
-const FORBIDDEN_CI = /ダービー|競馬|馬券|オッズ|スロット|宝くじ|番くじ|確変|ゆうスロ|lottery|bankuji|kaku|jackpot|ジャックポット|ywOpenSlot|サポーター|YuChatApp|管理者メニュー|管理者だけ/i;   // サポーター（有料）・管理者の画面・アプリかどうかの見分けも、アプリには入れない
+const FORBIDDEN_CI = /ダービー|競馬|馬券|オッズ|スロット|宝くじ|番くじ|確変|ゆうスロ|lottery|bankuji|kaku|jackpot|ジャックポット|ywOpenSlot|サポーター|YuChatApp|管理者メニュー|管理者だけ|ベータ版|github\.io/i;   // サポーター（有料）・管理者の画面・アプリかどうかの見分けも、アプリには入れない
 const FORBIDDEN_CS = /(?<![A-Za-z])derby|Derby|DERBY/;   // orderBy のような、関係ない英単語に当たらないように、大文字・小文字を区別する
 export const FORBIDDEN = { test: (line) => FORBIDDEN_CI.test(line) || FORBIDDEN_CS.test(line) };
 

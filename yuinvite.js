@@ -3,13 +3,15 @@
    ・共有画面が使えない端末では、文とリンクをコピーして「コピーしました」と出す。
    ・リンクには、自分の招待コード（8文字。名前・ID は入れない）を付ける。コードは Worker（/invite）から取る。取れないときは、ふつうのリンク。 */
 
+//#if WEB
 export const INVITE_URL = "https://yuchin0809.github.io/yuchat/";
 /* 友達に送るリンク：ダウンロードのページ（invite.html）。招待コードが取れたときは、コードつき */
 export const INVITE_PAGE_URL = "https://yuchin0809.github.io/yuchat/invite.html";
+//#endif
 //#if WEB
 export const INVITE_TEXT = "ゆうChatで一緒に遊ぼう！（チャット・ゲーム・ゆうスロもあるよ）";
 //#else
-//@ export const INVITE_TEXT = "ゆうChatで一緒に遊ぼう！（チャット・ゲームもあるよ）";
+//@ export const INVITE_TEXT = "ゆうChatで一緒に遊ぼう！ App Store で「ゆうChat」と検索してね（チャット・ゲームもあるよ）";
 //#endif
 
 async function copyText(text) {
@@ -23,6 +25,7 @@ async function copyText(text) {
 }
 
 /* ボタンを押したときの動き。toast(title, body) で結果を知らせる。戻り値：shared / copied / cancelled / failed */
+//#if WEB
 export async function inviteFriends(toast, getCode) {
   let url = INVITE_URL;
   try { const code = getCode ? await getCode() : ""; if (code) url = `${INVITE_PAGE_URL}?code=${encodeURIComponent(code)}`; } catch (_) { /* コードが取れなければ、ふつうのリンク */ }
@@ -34,6 +37,16 @@ export async function inviteFriends(toast, getCode) {
   window.prompt("このリンクをコピーして、友達に送ってね", url);
   return "failed";
 }
+//#else
+//@ export async function inviteFriends(toast) {
+//@   if (typeof navigator.share === "function") {
+//@     try { await navigator.share({ title: "ゆうChat", text: INVITE_TEXT }); return "shared"; }
+//@     catch (error) { if (error && error.name === "AbortError") return "cancelled"; }
+//@   }
+//@   if (await copyText(INVITE_TEXT)) { toast("📨 友達に紹介", "紹介の文をコピーしました。LINEなどに貼って送ってね！"); return "copied"; }
+//@   return "failed";
+//@ }
+//#endif
 
 export function inviteInit(button, toast, getCode) {
   if (!button) return;

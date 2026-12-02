@@ -6,7 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { preprocess, stripCss, build, FORBIDDEN, EXCLUDE_FILES } from "../build-www.mjs";
+import { preprocess, stripCss, build, FORBIDDEN, EXCLUDE_FILES, stripComments } from "../build-www.mjs";
 
 test("preprocess：WEB 側を取り除き、#else 側を残す（JS・HTML・入れ子）", () => {
   const js = ["a", "//#if WEB", "web", "//#else", "app", "//#endif", "b"].join("\n");
@@ -74,4 +74,15 @@ test("アプリ用の書き出し：コメントが残らない。サポータ�
     assert.ok(!/^\s*\/\//m.test(t) && !/\/\*\s/.test(t), `${f}: コメントが残っている`);
   }
   fs.rmSync(out, { recursive: true, force: true });
+});
+
+test("サイト（元のファイル）：#if WEB などの印が、文字列やテンプレートの中に入っていない（画面に印の文字が出ない）", async () => {
+  for (const f of fs.readdirSync(ROOT).filter((x) => x.endsWith(".js"))) {
+    const code = await stripComments(fs.readFileSync(path.join(ROOT, f), "utf8"), ".js");   // コメントを消したあとに残っていたら、文字列の中にある
+    assert.ok(!/#if WEB|\/\/#else|\/\/#endif|\/\/@ /.test(code), `${f}: 印が文字列の中にある`);
+  }
+  for (const f of fs.readdirSync(ROOT).filter((x) => x.endsWith(".html"))) {
+    const html = fs.readFileSync(path.join(ROOT, f), "utf8");
+    for (const m of html.matchAll(/<(script|style)\b[^>]*>([\s\S]*?)<\/\1>/g)) assert.ok(!/<!--[#@]/.test(m[2]), `${f}: <${m[1]}> の中に印がある`);
+  }
 });

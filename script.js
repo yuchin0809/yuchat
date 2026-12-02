@@ -85,6 +85,10 @@ import {
   onAuthStateChanged, signOut,
   signInWithEmailAndPassword, linkWithCredential, EmailAuthProvider, deleteUser
 } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
+//#if WEB
+//#else
+//@ import { initializeAuth, indexedDBLocalPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
+//#endif
 
 /* =========================================================
    Firebase設定
@@ -110,7 +114,13 @@ const firebaseApp = initializeApp(firebaseConfig);
 /* 端末や回線によって Firestore の通常の接続（WebChannel）が通らず、読み書きが返事待ちのまま止まることがある。
    通らないときだけ、自動で別の方式（ロングポーリング）に切り替える */
 const db = initializeFirestore(firebaseApp, { experimentalAutoDetectLongPolling: true });
+/* iPhone アプリ（capacitor:// の画面）では、getAuth が Google ログイン用の部品をネットから読み込もうとして、ログインの確認が終わらない（「読み込み中」で止まる）。
+   アプリでは initializeAuth で、保存場所だけを指定して使う（Google ログインはアプリに入れていない） */
+//#if WEB
 const auth = getAuth(firebaseApp);
+//#else
+//@ const auth = initializeAuth(firebaseApp, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] });
+//#endif
 
 /* =========================================================
    アプリ状態
