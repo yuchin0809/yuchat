@@ -152,16 +152,31 @@ jobs:
           xcrun simctl bootstatus "$DEV" -b
           xcrun simctl install "$DEV" "$APP"
           mkdir -p "$RUNNER_TEMP/sim"
-          xcrun simctl launch --terminate-running-process --stdout="$RUNNER_TEMP/sim/app.log" --stderr="$RUNNER_TEMP/sim/app.err" "$DEV" jp.yuchat.app
-          for i in $(seq 1 40); do
+          R="$RUNNER_TEMP/sim/report.log"; : > "$R"
+          # アプリからの結果の受け口（127.0.0.1:8899。届いた行をファイルに足す）
+          python3 -c '
+          import http.server, sys
+          out = sys.argv[1]
+          class H(http.server.BaseHTTPRequestHandler):
+              def do_POST(self):
+                  n = int(self.headers.get("Content-Length") or 0)
+                  open(out, "ab").write(self.rfile.read(n) + b"\n")
+                  self.send_response(204); self.send_header("Access-Control-Allow-Origin", "*"); self.end_headers()
+              def log_message(self, *a): pass
+          http.server.HTTPServer(("127.0.0.1", 8899), H).serve_forever()
+          ' "$R" &
+          xcrun simctl launch --console-pty --terminate-running-process "$DEV" jp.yuchat.app > "$RUNNER_TEMP/sim/app.log" 2>&1 &
+          for i in $(seq 1 45); do
             sleep 6
             xcrun simctl io "$DEV" screenshot "$RUNNER_TEMP/sim/shot-$(printf %02d $i).png" >/dev/null 2>&1 || true
-            grep -q "SIMCHECK DONE" "$RUNNER_TEMP/sim/app.log" 2>/dev/null && break
+            grep -a -q "SIMCHECK DONE" "$R" "$RUNNER_TEMP/sim/app.log" 2>/dev/null && break
           done
           sleep 2; xcrun simctl io "$DEV" screenshot "$RUNNER_TEMP/sim/shot-final.png" >/dev/null 2>&1 || true
-          echo "---- アプリのログ（SIMCHECK と JS のエラー）"
-          grep -a -E "SIMCHECK|\[error\]|ERROR|⚡️" "$RUNNER_TEMP/sim/app.log" | tail -120 || true
-          grep -a -q "SIMCHECK RESULT OK" "$RUNNER_TEMP/sim/app.log" || { echo "::error::シミュレーターでの確認に失敗しました（上のログと、成果物のスクリーンショットを見てください）"; exit 1; }
+          echo "---- アプリからの結果"; cat "$R" | tail -150
+          echo "---- アプリのログ"; grep -a -E "SIMCHECK|error|Error|⚡️" "$RUNNER_TEMP/sim/app.log" | grep -v "SIMCHECK state" | tail -80 || true
+          # 最後の画面を、小さくしてログに残す（成果物を開けないときに見るため）
+          sips -Z 420 "$RUNNER_TEMP/sim/shot-final.png" --out /tmp/small.png >/dev/null 2>&1 && sips -s format jpeg -s formatOptions 55 /tmp/small.png --out /tmp/small.jpg >/dev/null 2>&1 && { echo "SHOT-BEGIN"; base64 -i /tmp/small.jpg | tr -d '\n'; echo; echo "SHOT-END"; } || true
+          grep -a -q "SIMCHECK RESULT OK" "$R" "$RUNNER_TEMP/sim/app.log" || { echo "::error::シミュレーターでの確認に失敗しました（上のログと、成果物のスクリーンショットを見てください）"; exit 1; }
           xcrun simctl shutdown "$DEV" || true
 
       - name: シミュレーターの記録（スクリーンショット・ログ）を残す

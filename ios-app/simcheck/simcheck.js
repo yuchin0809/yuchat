@@ -2,7 +2,17 @@
    起動 → ログイン画面 → ゲストで始める → 規約に同意 → 各タブ・ゆうワールドのお店を開く → アカウント削除 → ログイン画面、まで自動で動かす。
    途中で止まる・エラーが出たら「SIMCHECK RESULT NG」を出す（ワークフローが失敗し、App Store には送らない） */
 (() => {
-  const log = (...a) => console.log("SIMCHECK", ...a);
+  // 結果は console と、Mac 側の受け口（127.0.0.1:8899。ワークフローが立てる）の両方に出す
+  const log = (...a) => {
+    const line = `SIMCHECK ${a.map((x) => (typeof x === "string" ? x : JSON.stringify(x))).join(" ")}`;
+    console.log(line);
+    try { fetch("http://127.0.0.1:8899/", { method: "POST", mode: "no-cors", body: line }).catch(() => {}); } catch (_) { /* 送れなくても続ける */ }
+  };
+  // 5秒ごとに、いまどの画面か（止まったときに、どこで止まったか分かるように）
+  setInterval(() => {
+    const shown = ["authLoadingScreen", "loginScreen", "nameScreen", "app"].filter((id) => { const e = document.getElementById(id); return e && !e.classList.contains("hidden"); });
+    log("state", shown.join(","), (document.getElementById("authLoadingText") || {}).textContent?.trim().slice(0, 60) || "", document.body.dataset.view || "");
+  }, 5000);
   const errors = [];
   addEventListener("error", (e) => errors.push(`error: ${e.message || (e.target && (e.target.src || e.target.href)) || e.type} ${e.filename || ""}:${e.lineno || ""}`), true);
   addEventListener("unhandledrejection", (e) => errors.push(`rejection: ${(e.reason && (e.reason.stack || e.reason.message)) || e.reason}`.slice(0, 400)));
