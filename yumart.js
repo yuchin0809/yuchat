@@ -8,9 +8,9 @@
 ========================================================= */
 
 //#if WEB
-import { partArt, kakuArt, prizeArt } from "./yumart-art.js?v=20261201-app2";
+import { partArt, kakuArt, prizeArt } from "./yumart-art.js?v=20261202-app3";
 //#else
-//@ import { partArt } from "./yumart-art.js?v=20261201-app2";
+//@ import { partArt } from "./yumart-art.js?v=20261202-app3";
 //#endif
 
 let deps = null, root = null, stylesDone = false, token = 0;
@@ -79,6 +79,12 @@ const partInfo = (slot, variant) => {
   return { ...base, id: v, name: `${D.name}${base.name}`, price: base.price * D.price, m: up(base.m), s: up(base.s), b: up(base.b), z: up(base.z) };
 };
 const usedStat = (v) => (v > 0 ? Math.round(v * S.usedRate) : v);
+//#if WEB
+const adminSlot = () => (S.isTopAdmin ? `<div id="ymAdmin"></div>` : "");
+//#else
+//@ const adminSlot = () => "";
+//#endif
+
 function effectText(slot, variant) {
   const p = partInfo(slot, variant); if (!p) return "";
   const used = String(variant).endsWith("~u");
@@ -93,7 +99,9 @@ const GEAR = { body: "本体", edge: "ふち", sole: "そこ", weight: "おも�
 const jst = (ms) => new Date(ms + 9 * 3600000);
 const hm = (ms) => { const d = jst(ms); return `${d.getUTCHours()}:${String(d.getUTCMinutes()).padStart(2, "0")}`; };
 const md = (ms) => { const d = jst(ms); return `${d.getUTCMonth() + 1}/${d.getUTCDate()}（${"日月火水木金土"[d.getUTCDay()]}）`; };
-function img(file) { return `<img src="mart-img/${esc(file)}.png" alt="" loading="lazy" onerror="this.remove()">`; }
+/* mart-img/ に入れた画像の名前（拡張子なし）。ここにあるものだけ読みに行く（無い画像を毎回読みに行って失敗しないように）。画像を足したら、ここにも足す */
+const MART_IMAGES = new Set([]);
+function img(file) { return MART_IMAGES.has(file) ? `<img src="mart-img/${esc(file)}.png" alt="" loading="lazy" onerror="this.remove()">` : ""; }
 /* 出品・持ち物の見せ方：{ name, sub, art, used } */
 function itemOf(x) {
 //#if WEB
@@ -126,11 +134,7 @@ function draw() {
     ${S.paused ? `<div class="ym-card ym-warn">⏸ いまゆうマートは一時お休み中です（買う・出品はできません）</div>` : ""}
     ${note ? `<div class="ym-note ${note.bad ? "bad" : "ok"}">${esc(note.text)}</div>` : ""}
     <div class="ym-tabs">${tabs.map(([k, label]) => `<button type="button" class="ym-tab${tab === k ? " on" : ""}" data-tab="${k}">${label}${k === "mine" && alerts ? ` <b class="ym-dot">${alerts}</b>` : ""}</button>`).join("")}</div>
-//#if WEB
-    <div id="ymBody"></div>${S.isTopAdmin ? `<div id="ymAdmin"></div>` : ""}`;
-//#else
-//@     <div id="ymBody"></div>`;
-//#endif
+    <div id="ymBody"></div>${adminSlot()}`;
   root.querySelectorAll(".ym-tab").forEach((b) => b.addEventListener("click", () => { tab = b.dataset.tab; note = null; draw(); }));
   if (tab === "buy") drawBuy(); else if (tab === "sell") drawSell(); else drawMine();
   if (S.isTopAdmin) drawAdmin();

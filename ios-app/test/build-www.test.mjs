@@ -6,7 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { preprocess, stripCss, build, FORBIDDEN, EXCLUDE_FILES } from "../build-www.mjs";
+import { preprocess, stripCss, build, FORBIDDEN, EXCLUDE_FILES, stripComments } from "../build-www.mjs";
 
 test("preprocess：WEB 側を取り除き、#else 側を残す（JS・HTML・入れ子）", () => {
   const js = ["a", "//#if WEB", "web", "//#else", "app", "//#endif", "b"].join("\n");
@@ -69,9 +69,29 @@ test("アプリ用の書き出し：コメントが残らない。サポータ�
   assert.ok(!html.includes("<!--"), "HTML のコメントが残っていない");
   for (const id of ["userManageView", "userManageTabButton", "announcementAdminPanel", "supporterCard", "googleLoginButton"]) assert.ok(!html.includes(`id="${id}"`), id);
   assert.ok(!files.includes("yusupporter.js"));
+  assert.ok(!files.includes("invite.html"));
+  for (const f of files.filter((x) => /\.(js|html)$/.test(x) && !x.startsWith("vendor"))) assert.ok(!/href="\.\/[^"]*"\s+target="_blank"/.test(fs.readFileSync(path.join(out, f), "utf8")), `${f}: アプリの中のページを、別の窓で開こうとしている`);
   for (const f of files.filter((x) => x.endsWith(".js") && !x.startsWith("vendor"))) {
     const t = fs.readFileSync(path.join(out, f), "utf8");
     assert.ok(!/^\s*\/\//m.test(t) && !/\/\*\s/.test(t), `${f}: コメントが残っている`);
   }
   fs.rmSync(out, { recursive: true, force: true });
+});
+
+test("サイト（元のファイル）：#if WEB などの印が、文字列やテンプレートの中に入っていない（画面に印の文字が出ない）", async () => {
+  for (const f of fs.readdirSync(ROOT).filter((x) => x.endsWith(".js"))) {
+    const code = await stripComments(fs.readFileSync(path.join(ROOT, f), "utf8"), ".js");   // コメントを消したあとに残っていたら、文字列の中にある
+    assert.ok(!/#if WEB|\/\/#else|\/\/#endif|\/\/@ /.test(code), `${f}: 印が文字列の中にある`);
+  }
+  for (const f of fs.readdirSync(ROOT).filter((x) => x.endsWith(".html"))) {
+    const html = fs.readFileSync(path.join(ROOT, f), "utf8");
+    for (const m of html.matchAll(/<(script|style)\b[^>]*>([\s\S]*?)<\/\1>/g)) assert.ok(!/<!--[#@]/.test(m[2]), `${f}: <${m[1]}> の中に印がある`);
+  }
+});
+
+test("ゆうマートの画像：MART_IMAGES に書いた画像は、mart-img/ に本当にある（無い画像を読みに行かない）", () => {
+  const src = fs.readFileSync(path.join(ROOT, "yumart.js"), "utf8");
+  const m = /const MART_IMAGES = new Set\(\[([^\]]*)\]\)/.exec(src);
+  assert.ok(m, "MART_IMAGES が見つからない");
+  for (const name of [...m[1].matchAll(/"([^"]+)"/g)].map((x) => x[1])) assert.ok(fs.existsSync(path.join(ROOT, "mart-img", `${name}.png`)), name);
 });

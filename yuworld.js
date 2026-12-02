@@ -22,12 +22,12 @@
 /* 🎟 ゆう宝くじ売り場の画面（別ファイル。Worker の lottery* アクションを呼んで表示するだけ） */
 import { renderLottery, stopLottery } from "./yulottery.js?v=20261027-draw1";
 /* 🎊 ゆう番くじ（発売前のお知らせの画面） */
-import { renderBankuji, stopBankuji, BANKUJI_SALE_MS } from "./yubankuji.js?v=20261201-app2";
+import { renderBankuji, stopBankuji, BANKUJI_SALE_MS } from "./yubankuji.js?v=20261202-app3";
 //#endif
 import { renderYacht, stopYacht } from "./yuyacht.js?v=20261026-yacht6";
 import { renderBilliards, stopBilliards } from "./yubilliards.js?v=20261112-all1";
-import { renderKeshi, stopKeshi } from "./yukeshi.js?v=20261201-app2";
-import { eraserIcon, keshiLeagueTag } from "./yukeshi-core.js?v=20261201-app2";
+import { renderKeshi, stopKeshi } from "./yukeshi.js?v=20261202-app3";
+import { eraserIcon, keshiLeagueTag } from "./yukeshi-core.js?v=20261202-app3";
 //#if WEB
 /* 🌈 確変台のパネル（台の一覧の上）。抽選・先着・通知設定。Worker の kaku* アクションを呼んで表示するだけ */
 import { kakuInit, kakuPanelHtml, kakuBind, kakuMachineInfo, startKaku, stopKaku, refreshKaku } from "./yukaku.js?v=20261027-move2";

@@ -31,6 +31,12 @@ const STYLE = `
 .yr-modal .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center}.yr-modal input[type=text]{width:min(100%,420px);border-radius:12px;border:0;padding:10px 12px;font-size:15px}
 .yr-shutter{width:72px;height:72px;border-radius:50%;border:5px solid #fff;background:rgba(255,255,255,.25)}
 `;
+//#if WEB
+const YR_TITLE = "📸 YuSnap（ベータ版）";
+//#else
+//@ const YR_TITLE = "📸 YuSnap";
+//#endif
+
 function style() { if (document.getElementById("yrStyle")) return; const el = document.createElement("style"); el.id = "yrStyle"; el.textContent = STYLE; document.head.appendChild(el); }
 
 async function api(action, body = {}) {
@@ -76,7 +82,7 @@ function render() {
 //#else
 //@   const admin = "";
 //#endif
-  root.innerHTML = `<div class="yr"><div class="yr-top"><h2>📸 YuSnap（ベータ版）</h2><button class="yr-btn" id="yrReload">更新</button></div>${st.error ? `<p class="yr-note">${esc(st.error)}</p>` : ""}${admin}
+  root.innerHTML = `<div class="yr"><div class="yr-top"><h2>${YR_TITLE}</h2><button class="yr-btn" id="yrReload">更新</button></div>${st.error ? `<p class="yr-note">${esc(st.error)}</p>` : ""}${admin}
     ${f ? `<div class="yr-card" id="yrNow">${nowBox()}</div>` : ""}
     ${f && f.locked && f.locked.length ? `<div class="yr-card"><b>🔒 投稿した友達</b><p class="yr-note" style="margin:4px 0">自分が投稿すると、写真が見られます</p>${f.locked.map((l) => `<div class="yr-locked">👤 ${esc(l.name)}<small>${l.date === f.today ? "きょう" : "きのう"}・投稿ずみ</small></div>`).join("")}</div>` : ""}
     ${f ? (f.items.length ? f.items.map(postHtml).join("") : '<p style="text-align:center;color:#8a93a8">まだ投稿がありません</p>') : ""}

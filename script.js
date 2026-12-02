@@ -85,6 +85,10 @@ import {
   onAuthStateChanged, signOut,
   signInWithEmailAndPassword, linkWithCredential, EmailAuthProvider, deleteUser
 } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
+//#if WEB
+//#else
+//@ import { initializeAuth, indexedDBLocalPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
+//#endif
 
 /* =========================================================
    Firebase設定
@@ -109,8 +113,19 @@ const NOTIFY_ENDPOINT = "https://yuuchat-notify.yuchin08092010.workers.dev/notif
 const firebaseApp = initializeApp(firebaseConfig);
 /* 端末や回線によって Firestore の通常の接続（WebChannel）が通らず、読み書きが返事待ちのまま止まることがある。
    通らないときだけ、自動で別の方式（ロングポーリング）に切り替える */
+//#if WEB
 const db = initializeFirestore(firebaseApp, { experimentalAutoDetectLongPolling: true });
+//#else
+//@ /* iPhone アプリ（WKWebView）では、自動で選ぶと最初の接続に時間がかかり、名前の確認などが時間切れになることがある。最初からロングポーリングを使う */
+//@ const db = initializeFirestore(firebaseApp, { experimentalForceLongPolling: true });
+//#endif
+/* iPhone アプリ（capacitor:// の画面）では、getAuth が Google ログイン用の部品をネットから読み込もうとして、ログインの確認が終わらない（「読み込み中」で止まる）。
+   アプリでは initializeAuth で、保存場所だけを指定して使う（Google ログインはアプリに入れていない） */
+//#if WEB
 const auth = getAuth(firebaseApp);
+//#else
+//@ const auth = initializeAuth(firebaseApp, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] });
+//#endif
 
 /* =========================================================
    アプリ状態
@@ -752,6 +767,7 @@ async function resolveAuthState(user) {
 }
 
 function handleSignedOut() {
+  document.getElementById("termsOverlay")?.remove(); termsAsked = false;   // ログアウトしたら、規約の同意の画面も閉じる
   supporterLoadSeq++; supporterLoadedAt = 0; supporterUnlockQueued = false; setMySupporter(null); setSupporterIndex({});
   authResolveSeq++;
   appSessionSeq++;
@@ -4186,7 +4202,7 @@ function lazyCaller(mod, name) {
 const adminCfg = () => ({ callAdmin: (action, payload) => callAdminApi(action, payload), isAdmin: () => isAdminUser(), esc: (v) => escapeHTML(v) });
 
 /* 🎡 ゆうワールド（お店の一覧）。トークン・ユーザー名・最上位管理者かどうかは呼ばれた時点の状態を使う */
-const lazyYuWorld = lazyModule("./yuworld.js?v=20261201-app2", (m) => m.initYuWorld({
+const lazyYuWorld = lazyModule("./yuworld.js?v=20261202-app3", (m) => m.initYuWorld({
   openGame: (type) => openGameFromWorld(type),
   pendingInviteTypes: () => pendingGameInvites.map((invite) => invite.gameType),
   endpoint: NOTIFY_ENDPOINT.replace(/\/notify$/, "/yuslot"),
@@ -4225,7 +4241,7 @@ async function loadYurealConfig() {
 }
 
 /* 🏪 ゆうマート */
-const lazyYuMart = lazyModule("./yumart.js?v=20261201-app2", (m) => m.initYuMart({
+const lazyYuMart = lazyModule("./yumart.js?v=20261202-app3", (m) => m.initYuMart({
   endpoint: NOTIFY_ENDPOINT.replace(/\/notify$/, "/yuslot"),
   getToken: () => currentUser.getIdToken(),
   getUsername: () => username
@@ -4266,7 +4282,7 @@ const economyAdminReset = lazyCaller(lazyEconomyAdmin, "economyAdminReset");
 
 /* 🎲 ヨット / 🥊 消しバトの部屋の描画：読み込み前は準備中の表示を出し、読み込めたらもう一度描く */
 const lazyYachtRoom = lazyModule("./yuyacht.js?v=20261026-yacht6");
-const lazyKeshiRoom = lazyModule("./yukeshi-room.js?v=20261201-app2");
+const lazyKeshiRoom = lazyModule("./yukeshi-room.js?v=20261202-app3");
 const lazyBilliardsRoom = lazyModule("./yubilliards.js?v=20261112-all1");
 function lazyRoomRenderer(mod, name) {
   return (boardEl, room, c) => {

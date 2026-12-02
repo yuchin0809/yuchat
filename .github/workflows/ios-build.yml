@@ -123,6 +123,74 @@ jobs:
           /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes:0 string remote-notification" "$P"
           cat "$P" | head -50
 
+      - name: シミュレーターで起動して確かめる（起動→ゲストで始める→各画面→アカウント削除。止まる・エラーがあれば失敗して、App Store に送らない）
+        working-directory: ios-app
+        run: |
+          set -e
+          cp simcheck/simcheck.js ios/App/App/public/simcheck.js
+          python3 - <<'PY'
+          p = "ios/App/App/public/index.html"
+          s = open(p, encoding="utf-8").read()
+          assert "</body>" in s
+          s = s.replace("</body>", '<script src="./simcheck.js"></script></body>', 1)
+          open(p, "w", encoding="utf-8").write(s)
+          PY
+          cd ios/App
+          WS=App.xcworkspace; [ -d "$WS" ] || WS=""
+          if [ -n "$WS" ]; then TARGET=(-workspace "$WS"); else TARGET=(-project App.xcodeproj); fi
+          xcodebuild "${TARGET[@]}" -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO build -quiet
+          APP=$(find "$RUNNER_TEMP/dd/Build/Products" -maxdepth 2 -name App.app -path '*iphonesimulator*' | head -1)
+          echo "app: $APP"
+          DEV=$(xcrun simctl list devices available -j | python3 -c '
+          import json,sys
+          d=json.load(sys.stdin)["devices"]
+          c=[(rt,x["udid"],x["name"]) for rt,xs in d.items() if "iOS" in rt for x in xs if x["name"].startswith("iPhone")]
+          c.sort(key=lambda t: t[0]); print(c[-1][1])')
+          echo "device: $DEV"
+          xcrun simctl boot "$DEV" || true
+          xcrun simctl bootstatus "$DEV" -b
+          xcrun simctl install "$DEV" "$APP"
+          mkdir -p "$RUNNER_TEMP/sim"
+          R="$RUNNER_TEMP/sim/report.log"; : > "$R"
+          # アプリからの結果の受け口（127.0.0.1:8899。届いた行をファイルに足す）
+          python3 -c '
+          import http.server, sys
+          out = sys.argv[1]
+          class H(http.server.BaseHTTPRequestHandler):
+              def do_POST(self):
+                  n = int(self.headers.get("Content-Length") or 0)
+                  open(out, "ab").write(self.rfile.read(n) + b"\n")
+                  self.send_response(204); self.send_header("Access-Control-Allow-Origin", "*"); self.end_headers()
+              def log_message(self, *a): pass
+          http.server.HTTPServer(("127.0.0.1", 8899), H).serve_forever()
+          ' "$R" &
+          xcrun simctl launch --console-pty --terminate-running-process "$DEV" jp.yuchat.app > "$RUNNER_TEMP/sim/app.log" 2>&1 &
+          for i in $(seq 1 45); do
+            sleep 6
+            xcrun simctl io "$DEV" screenshot "$RUNNER_TEMP/sim/shot-$(printf %02d $i).png" >/dev/null 2>&1 || true
+            grep -a -q "SIMCHECK DONE" "$R" "$RUNNER_TEMP/sim/app.log" 2>/dev/null && break
+          done
+          sleep 2; xcrun simctl io "$DEV" screenshot "$RUNNER_TEMP/sim/shot-final.png" >/dev/null 2>&1 || true
+          echo "---- アプリからの結果"; cat "$R" | tail -150
+          echo "---- アプリのログ"; grep -a -E "SIMCHECK|error|Error|⚡️" "$RUNNER_TEMP/sim/app.log" | grep -v "SIMCHECK state" | tail -80 || true
+          # 最後の画面を、小さくしてログに残す（成果物を開けないときに見るため）
+          sips -Z 420 "$RUNNER_TEMP/sim/shot-final.png" --out /tmp/small.png >/dev/null 2>&1 && sips -s format jpeg -s formatOptions 55 /tmp/small.png --out /tmp/small.jpg >/dev/null 2>&1 && { echo "SHOT-BEGIN"; base64 -i /tmp/small.jpg | tr -d '\n'; echo; echo "SHOT-END"; } || true
+          grep -a -q "SIMCHECK RESULT OK" "$R" "$RUNNER_TEMP/sim/app.log" || { echo "::error::シミュレーターでの確認に失敗しました（上のログと、成果物のスクリーンショットを見てください）"; exit 1; }
+          xcrun simctl shutdown "$DEV" || true
+
+      - name: シミュレーターの記録（スクリーンショット・ログ）を残す
+        if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: simcheck, path: "${{ runner.temp }}/sim", if-no-files-found: ignore, retention-days: 14 }
+
+      - name: 確認用のスクリプトを外して、App Store に送る画面に戻す
+        working-directory: ios-app
+        run: |
+          set -e
+          npx cap copy ios
+          if grep -q simcheck ios/App/App/public/index.html || [ -f ios/App/App/public/simcheck.js ]; then echo "::error::確認用のスクリプトが残っています"; exit 1; fi
+
       - name: 鍵のファイルを作る
         env: { P8: "${{ secrets.ASC_KEY_P8 }}" }
         run: |
