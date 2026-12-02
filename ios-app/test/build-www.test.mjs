@@ -88,3 +88,10 @@ test("サイト（元のファイル）：#if WEB などの印が、文字列や
     for (const m of html.matchAll(/<(script|style)\b[^>]*>([\s\S]*?)<\/\1>/g)) assert.ok(!/<!--[#@]/.test(m[2]), `${f}: <${m[1]}> の中に印がある`);
   }
 });
+
+test("ゆうマートの画像：MART_IMAGES に書いた画像は、mart-img/ に本当にある（無い画像を読みに行かない）", () => {
+  const src = fs.readFileSync(path.join(ROOT, "yumart.js"), "utf8");
+  const m = /const MART_IMAGES = new Set\(\[([^\]]*)\]\)/.exec(src);
+  assert.ok(m, "MART_IMAGES が見つからない");
+  for (const name of [...m[1].matchAll(/"([^"]+)"/g)].map((x) => x[1])) assert.ok(fs.existsSync(path.join(ROOT, "mart-img", `${name}.png`)), name);
+});

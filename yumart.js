@@ -8,9 +8,9 @@
 ========================================================= */
 
 //#if WEB
-import { partArt, kakuArt, prizeArt } from "./yumart-art.js?v=20261201-app2";
+import { partArt, kakuArt, prizeArt } from "./yumart-art.js?v=20261202-app3";
 //#else
-//@ import { partArt } from "./yumart-art.js?v=20261201-app2";
+//@ import { partArt } from "./yumart-art.js?v=20261202-app3";
 //#endif
 
 let deps = null, root = null, stylesDone = false, token = 0;
@@ -99,7 +99,9 @@ const GEAR = { body: "本体", edge: "ふち", sole: "そこ", weight: "おも�
 const jst = (ms) => new Date(ms + 9 * 3600000);
 const hm = (ms) => { const d = jst(ms); return `${d.getUTCHours()}:${String(d.getUTCMinutes()).padStart(2, "0")}`; };
 const md = (ms) => { const d = jst(ms); return `${d.getUTCMonth() + 1}/${d.getUTCDate()}（${"日月火水木金土"[d.getUTCDay()]}）`; };
-function img(file) { return `<img src="mart-img/${esc(file)}.png" alt="" loading="lazy" onerror="this.remove()">`; }
+/* mart-img/ に入れた画像の名前（拡張子なし）。ここにあるものだけ読みに行く（無い画像を毎回読みに行って失敗しないように）。画像を足したら、ここにも足す */
+const MART_IMAGES = new Set([]);
+function img(file) { return MART_IMAGES.has(file) ? `<img src="mart-img/${esc(file)}.png" alt="" loading="lazy" onerror="this.remove()">` : ""; }
 /* 出品・持ち物の見せ方：{ name, sub, art, used } */
 function itemOf(x) {
 //#if WEB
