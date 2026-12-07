@@ -30,6 +30,13 @@
     while (Date.now() - t0 < ms) { try { if (fn()) return; } catch (_) { /* まだ */ } await sleep(300); }
     throw new Error(`止まった：${label}（${ms / 1000}秒）`);
   }
+  // ストア用の画面：ワークフローが「SHOT 名前」を見て撮る。そのあいだ待つ
+  async function shot(name) { await sleep(2500); log("SHOT", name); await sleep(4000); }
+  // 審査で「未完成」に見える表示が出ていないか
+  function checkNotPreparing(where) {
+    const text = document.body.innerText || "";
+    if (/準備中|ベータ|β/.test(text)) errors.push(`未完成に見える表示（${where}）：${(text.match(/.{0,20}(準備中|ベータ|β).{0,20}/) || [""])[0]}`);
+  }
   function overlay(text, ok) {
     const d = document.createElement("div");
     d.style.cssText = `position:fixed;left:8px;right:8px;bottom:8px;z-index:2147483647;padding:10px;border-radius:10px;font:12px/1.4 -apple-system,sans-serif;white-space:pre-wrap;color:#fff;background:${ok ? "#0a7d32" : "#b00020"}`;
@@ -58,6 +65,10 @@
       b.click();
       await sleep(3000);
       log("tab", v, "→", document.body.dataset.view);
+      checkNotPreparing(`タブ ${v}`);
+      if (v === "chat") await shot("chat");
+      if (v === "mart") await shot("mart");
+      if (v === "yureal") await shot("yusnap");
       if (v === "yuworld") {
         const games = [...document.querySelectorAll("[data-game]")].map((x) => x.dataset.game);
         for (const g of [...new Set(games)]) {
@@ -66,6 +77,7 @@
           card.click();
           await sleep(3000);
           log("yuworld", g);
+          checkNotPreparing(`ゆうワールド ${g}`);
           const back = document.querySelector(".yw-back, [data-back], #ywBack");
           if (back) back.click(); else b.click();
           await sleep(1500);
@@ -81,6 +93,9 @@
       if (!t || !t.getClientRects().length) { log("tile skip", goto, game); continue; }
       t.click(); await sleep(3500);
       log("tile", goto, game, "→", document.body.dataset.view);
+      checkNotPreparing(`あそぶ ${goto} ${game}`);
+      if (goto === "yuworld" && !game) await shot("yuworld");
+      if (game === "keshi") await shot("keshi");
       if (goto === "yuworld" && !game) {
         const games = [...new Set([...document.querySelectorAll("#yuworldView [data-game], #yuworldView .yw-shop-card[id]")].map((x) => x.dataset.game || `#${x.id}`))];
         for (const g of games) {
@@ -90,6 +105,7 @@
           if (!card) { log("yuworld skip", g); continue; }
           card.click(); await sleep(3500);
           log("yuworld", g);
+          checkNotPreparing(`ゆうワールド ${g}`);
           document.querySelectorAll(".modal-overlay .modal-close, .group-modal [data-close], .yw-back").forEach((b) => { try { b.click(); } catch (_) { /* なし */ } });
         }
       }

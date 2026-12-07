@@ -45,6 +45,10 @@ jobs:
         working-directory: ios-app
         run: npm install --no-audit --no-fund
 
+      - name: アプリに入れる Firebase を入れる
+        working-directory: ios-app/firebase-vendor
+        run: npm ci --no-audit --no-fund
+
       - name: アプリに入れる画面を作る（賭けの機能・サポーター・管理者の画面を、最初から入れない版。コメントも消す。残っていたらここで失敗する）
         run: node ios-app/build-www.mjs
 
@@ -142,42 +146,24 @@ jobs:
             -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO build -quiet
           APP=$(find "$RUNNER_TEMP/dd/Build/Products" -maxdepth 2 -name App.app -path '*iphonesimulator*' | head -1)
           echo "app: $APP"
-          DEV=$(xcrun simctl list devices available -j | python3 -c '
-          import json,sys
-          d=json.load(sys.stdin)["devices"]
-          c=[(rt,x["udid"],x["name"]) for rt,xs in d.items() if "iOS" in rt for x in xs if x["name"].startswith("iPhone")]
-          c.sort(key=lambda t: t[0]); print(c[-1][1])')
-          echo "device: $DEV"
-          xcrun simctl boot "$DEV" || true
-          xcrun simctl bootstatus "$DEV" -b
-          xcrun simctl install "$DEV" "$APP"
-          mkdir -p "$RUNNER_TEMP/sim"
-          R="$RUNNER_TEMP/sim/report.log"; : > "$R"
-          # アプリからの結果の受け口（127.0.0.1:8899。届いた行をファイルに足す）
-          python3 -c '
-          import http.server, sys
-          out = sys.argv[1]
-          class H(http.server.BaseHTTPRequestHandler):
-              def do_POST(self):
-                  n = int(self.headers.get("Content-Length") or 0)
-                  open(out, "ab").write(self.rfile.read(n) + b"\n")
-                  self.send_response(204); self.send_header("Access-Control-Allow-Origin", "*"); self.end_headers()
-              def log_message(self, *a): pass
-          http.server.HTTPServer(("127.0.0.1", 8899), H).serve_forever()
-          ' "$R" &
-          xcrun simctl launch --console-pty --terminate-running-process "$DEV" jp.yuchat.app > "$RUNNER_TEMP/sim/app.log" 2>&1 &
-          for i in $(seq 1 45); do
-            sleep 6
-            xcrun simctl io "$DEV" screenshot "$RUNNER_TEMP/sim/shot-$(printf %02d $i).png" >/dev/null 2>&1 || true
-            grep -a -q "SIMCHECK DONE" "$R" "$RUNNER_TEMP/sim/app.log" 2>/dev/null && break
-          done
-          sleep 2; xcrun simctl io "$DEV" screenshot "$RUNNER_TEMP/sim/shot-final.png" >/dev/null 2>&1 || true
-          echo "---- アプリからの結果"; cat "$R" | tail -150
-          echo "---- アプリのログ"; grep -a -E "SIMCHECK|error|Error|⚡️" "$RUNNER_TEMP/sim/app.log" | grep -v "SIMCHECK state" | tail -80 || true
-          # 最後の画面を、小さくしてログに残す（成果物を開けないときに見るため）
-          sips -Z 420 "$RUNNER_TEMP/sim/shot-final.png" --out /tmp/small.png >/dev/null 2>&1 && sips -s format jpeg -s formatOptions 55 /tmp/small.png --out /tmp/small.jpg >/dev/null 2>&1 && { echo "SHOT-BEGIN"; base64 -i /tmp/small.jpg | tr -d '\n'; echo; echo "SHOT-END"; } || true
-          grep -a -q "SIMCHECK RESULT OK" "$R" "$RUNNER_TEMP/sim/app.log" || { echo "::error::シミュレーターでの確認に失敗しました（上のログと、成果物のスクリーンショットを見てください）"; exit 1; }
-          xcrun simctl shutdown "$DEV" || true
+          # iPhone（6.9インチ）と iPad（13インチ）の両方で確かめる（審査は iPad でも行われる）。どちらかが失敗したら、ここで止まる
+          bash ../../simcheck/run.sh "$APP" iphone "$RUNNER_TEMP/sim/iphone"
+          bash ../../simcheck/run.sh "$APP" ipad "$RUNNER_TEMP/sim/ipad"
+
+      - name: ストア用のスクリーンショットを作る（いまのアプリの画面から）
+        if: success()
+        run: |
+          set -e
+          python3 -m pip install --quiet pillow
+          F="/System/Library/Fonts/ヒラギノ角ゴシック W6.ttc"; [ -f "$F" ] || F=$(ls /System/Library/Fonts/*.ttc | head -1)
+          R="$RUNNER_TEMP/sim/iphone/raw"; O="$RUNNER_TEMP/sim/store/iphone"; mkdir -p "$O"
+          YU_FONT="$F" python3 appstore/make_screenshots.py iphone "$O" \
+            "$R/yuworld.png" "友達とゲームで\n対戦しよう" "$R/keshi.png" "自分だけの消しゴムで\n勝負しよう" \
+            "$R/mart.png" "ゆうマートで\n売り買い" "$R/yusnap.png" "1日1回の写真\nYuSnap"
+          mkdir -p "$RUNNER_TEMP/sim/store/ipad"; cp "$RUNNER_TEMP/sim/ipad/raw/"*.png "$RUNNER_TEMP/sim/store/ipad/" || true
+          ls -la "$RUNNER_TEMP/sim/store/"*
+          # 確認用に、小さくしてログにも残す
+          for f in "$RUNNER_TEMP/sim/store/"*/*.png; do sips -Z 360 "$f" --out /tmp/s.png >/dev/null && sips -s format jpeg -s formatOptions 50 /tmp/s.png --out /tmp/s.jpg >/dev/null && { echo "STORE-BEGIN $(basename "$(dirname "$f")")-$(basename "$f")"; base64 -i /tmp/s.jpg | tr -d '\n'; echo; }; done
 
       - name: シミュレーターの記録（スクリーンショット・ログ）を残す
         if: always()

@@ -9,7 +9,7 @@
 import sys, os
 from PIL import Image, ImageDraw, ImageFont
 
-FONT = "/usr/share/fonts/opentype/ipafont-gothic/ipag.ttf"
+FONT = os.environ.get("YU_FONT", "/usr/share/fonts/opentype/ipafont-gothic/ipag.ttf")
 SIZES = {"iphone": dict(W=1320, H=2868, frame_w=0.80, bezel=26, radius=120, head=112, top=190, crop=True),
          "ipad":   dict(W=2752, H=2064, frame_w=0.92, bezel=30, radius=70, head=120, top=130, crop=False)}
 BG_TOP, BG_BOTTOM, INK, ACCENT = (232, 241, 255), (246, 249, 255), (24, 32, 52), (47, 107, 255)

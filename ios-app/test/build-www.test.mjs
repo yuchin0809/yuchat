@@ -6,7 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { preprocess, stripCss, build, FORBIDDEN, EXCLUDE_FILES, stripComments } from "../build-www.mjs";
+import { preprocess, stripCss, build, FORBIDDEN, EXCLUDE_FILES, stripComments, APP_PAGES, appPage } from "../build-www.mjs";
 
 test("preprocess：WEB 側を取り除き、#else 側を残す（JS・HTML・入れ子）", () => {
   const js = ["a", "//#if WEB", "web", "//#else", "app", "//#endif", "b"].join("\n");
@@ -94,4 +94,26 @@ test("ゆうマートの画像：MART_IMAGES に書いた画像は、mart-img/ �
   const m = /const MART_IMAGES = new Set\(\[([^\]]*)\]\)/.exec(src);
   assert.ok(m, "MART_IMAGES が見つからない");
   for (const name of [...m[1].matchAll(/"([^"]+)"/g)].map((x) => x[1])) assert.ok(fs.existsSync(path.join(ROOT, "mart-img", `${name}.png`)), name);
+});
+
+test("App Store に登録するページ（app/）：アプリ版の内容と同じで、アプリに無い機能の説明が無い", () => {
+  for (const n of APP_PAGES) {
+    const committed = fs.readFileSync(path.join(ROOT, "app", n), "utf8");
+    assert.equal(committed, appPage(n), `app/${n} が古い（node ios-app/build-www.mjs --pages で作り直す）`);
+  }
+  for (const n of [...APP_PAGES, "index.html"]) {
+    const t = fs.readFileSync(path.join(ROOT, "app", n), "utf8").replace(/<!--[\s\S]*?-->/g, "");
+    t.split("\n").forEach((line, i) => assert.ok(!FORBIDDEN.test(line), `app/${n}:${i + 1} ${line.slice(0, 80)}`));
+  }
+});
+
+test("アプリ：Firebase をネットから読み込まない（vendor/firebase.js を中に入れる）", async () => {
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), "www-"));
+  const { files } = await build(out);
+  assert.ok(files.includes("vendor/firebase.js") && fs.statSync(path.join(out, "vendor/firebase.js")).size > 100000);
+  for (const f of files.filter((x) => /\.(js|html)$/.test(x) && !x.startsWith("vendor"))) {
+    const t = fs.readFileSync(path.join(out, f), "utf8");
+    assert.ok(!/https:\/\/[^"'`]*\.js["'`]/.test(t.replace(/https:\/\/[^"'`]*workers\.dev[^"'`]*/g, "")), `${f}: ネットの JS を読み込んでいる`);
+  }
+  fs.rmSync(out, { recursive: true, force: true });
 });

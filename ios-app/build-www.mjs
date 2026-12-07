@@ -25,7 +25,7 @@ const INCLUDE_EXT = new Set([".html", ".css", ".js", ".json", ".png", ".jpg", ".
 const ROOT_JSON_OK = new Set(["manifest.json"]);
 
 /* 書き出した中に、あってはいけない言葉（賭けに関係するもの）。「yuslot」は、サーバーの窓口の名前（ヨットや消しバトも使う）なので、対象にしない */
-const FORBIDDEN_CI = /ダービー|競馬|馬券|オッズ|スロット|宝くじ|番くじ|確変|ゆうスロ|lottery|bankuji|kaku|jackpot|ジャックポット|ywOpenSlot|サポーター|YuChatApp|管理者メニュー|管理者だけ|ベータ版|github\.io/i;   // サポーター（有料）・管理者の画面・アプリかどうかの見分けも、アプリには入れない
+const FORBIDDEN_CI = /ダービー|競馬|馬券|オッズ|スロット|宝くじ|番くじ|確変|ゆうスロ|lottery|bankuji|kaku|jackpot|ジャックポット|ywOpenSlot|サポーター|YuChatApp|管理者メニュー|管理者だけ|ベータ版|β|github\.io|gstatic\.com/i;   // サポーター（有料）・管理者の画面・アプリかどうかの見分けも、アプリには入れない
 const FORBIDDEN_CS = /(?<![A-Za-z])derby|Derby|DERBY/;   // orderBy のような、関係ない英単語に当たらないように、大文字・小文字を区別する
 export const FORBIDDEN = { test: (line) => FORBIDDEN_CI.test(line) || FORBIDDEN_CS.test(line) };
 
@@ -156,27 +156,66 @@ export async function stripComments(text, ext) {
   // JS の中の文字列に書いた CSS のコメント（esbuild は文字列の中を触らない）も消す。引用符・バッククォート・* を含まない、空白や ; { } のあとのものだけ（image/* などは消さない）
   return ext === ".js" ? r.code.replace(/(?<=[\s;{}])\/\*[^`'"*]*\*\//g, "") : r.code;
 }
+// Firebase：サイトはネット（gstatic）から読み込むが、アプリは中に入れる（起動のたびにネットから部品を読み込まない）。
+// 使っている名前だけを ios-app/firebase-vendor の firebase（サイトと同じ版）から vendor/firebase.js にまとめ、読み込み先を書きかえる
+const FB_URL = /https:\/\/www\.gstatic\.com\/firebasejs\/[\d.]+\/firebase-(app|auth|firestore|messaging)\.js/g;
+const FB_DYNAMIC = { messaging: ["getMessaging", "getToken", "deleteToken", "onMessage", "isSupported"] };   // import() で使う名前
+export function firebaseNames(texts) {
+  const names = { app: new Set(), auth: new Set(), firestore: new Set(), messaging: new Set() };
+  for (const t of texts) {
+    for (const m of t.matchAll(/import\s*\{([^}]*)\}\s*from\s*"https:\/\/www\.gstatic\.com\/firebasejs\/[\d.]+\/firebase-(app|auth|firestore|messaging)\.js"/g)) {
+      m[1].replace(/\/\*[\s\S]*?\*\//g, "").split(",").map((x) => x.trim().split(/\s+as\s+/)[0].trim()).filter(Boolean).forEach((n) => names[m[2]].add(n));
+    }
+    for (const m of t.matchAll(/import\(\s*"https:\/\/www\.gstatic\.com\/firebasejs\/[\d.]+\/firebase-(app|auth|firestore|messaging)\.js"\s*\)/g)) (FB_DYNAMIC[m[1]] || []).forEach((n) => names[m[1]].add(n));
+  }
+  return names;
+}
+async function bundleFirebase(names, outFile) {
+  const eb = await loadEsbuild();
+  const dir = path.join(ROOT, "ios-app", "firebase-vendor");
+  if (!fs.existsSync(path.join(dir, "node_modules", "firebase"))) throw new Error("ios-app/firebase-vendor で npm ci をしてください（Firebase をアプリに入れるため）");
+  const contents = Object.entries(names).filter(([, set]) => set.size).map(([mod, set]) => `export { ${[...set].sort().join(", ")} } from "firebase/${mod}";`).join("\n");
+  await eb.build({ stdin: { contents, resolveDir: dir, loader: "js" }, bundle: true, format: "esm", minify: true, legalComments: "eof", target: "es2020", outfile: outFile, logLevel: "error" });
+}
+
 /* 出力先に書き出す。戻り値：{ files, problems }（problems：残っていた賭けの言葉の場所）。strip：コメントを消す（keepLines のときは消さない） */
 export async function build(outDir = path.join(ROOT, "ios-app", "www"), root = ROOT, keepLines = false) {
   fs.rmSync(outDir, { recursive: true, force: true });
   fs.mkdirSync(outDir, { recursive: true });
-  const files = listFiles(root), problems = [];
+  const files = listFiles(root), problems = [], fbTexts = [];
   for (const f of files) {
     const src = path.join(root, f), dst = path.join(outDir, f);
     fs.mkdirSync(path.dirname(dst), { recursive: true });
     const ext = path.extname(f);
     if (!TEXT_EXT.has(ext)) { fs.copyFileSync(src, dst); continue; }
     let text = preprocess(fs.readFileSync(src, "utf8"), f, keepLines);
+    if (ext === ".js" && !f.startsWith("vendor")) { fbTexts.push(text); text = text.replace(FB_URL, "./vendor/firebase.js"); }
+    if (ext === ".html") text = text.replace(/<link rel="(?:modulepreload|preconnect)" href="https:\/\/www\.gstatic\.com[^"]*"(?: crossorigin)?>\s*/g, "");
     if (ext === ".css") text = stripCss(text);
     if (!keepLines && !f.startsWith("vendor")) text = await stripComments(text, ext);
     // アプリの中のページ（./terms.html など）は、同じ画面で開く（target="_blank" だと、アプリの中では開かない）
     if (ext === ".html" || ext === ".js") text = text.replace(/(href="\.\/[^"]*")\s+target="_blank"(\s+rel="noopener")?/g, "$1");
     fs.writeFileSync(dst, text);
-    if (ext !== ".json" || f === "manifest.json") text.split("\n").forEach((line, i) => { if (FORBIDDEN.test(line)) problems.push(`${f}:${i + 1}: ${line.trim().slice(0, 90)}`); });
+    if (!f.startsWith("vendor") && (ext !== ".json" || f === "manifest.json")) text.split("\n").forEach((line, i) => { if (FORBIDDEN.test(line)) problems.push(`${f}:${i + 1}: ${line.trim().slice(0, 90)}`); });
   }
+  if (!keepLines) { await bundleFirebase(firebaseNames(fbTexts), path.join(outDir, "vendor", "firebase.js")); files.push("vendor/firebase.js"); }
   return { files, problems };
 }
 
+/* App Store に登録するページ（アプリ版の利用規約・プライバシーポリシー）。サイトの app/ に置く（サイト版のページには、アプリに無い機能の説明があるため）。
+   中身は、アプリに入れる terms.html・privacy.html と同じ（#if WEB の WEB 側を除いたもの）。node ios-app/build-www.mjs --pages で書き直す */
+export const APP_PAGES = ["terms.html", "privacy.html"];
+export function appPage(name, root = ROOT) {
+  const head = "<!-- このファイルは ios-app/build-www.mjs --pages が作る（直すときは、ルートの " + name + " を直してから作り直す） -->\n";
+  const text = preprocess(fs.readFileSync(path.join(root, name), "utf8"), name), i = text.indexOf("\n") + 1;   // <!doctype> の次の行に入れる（前に入れると、表示が古い方式になる）
+  return text.slice(0, i) + head + text.slice(i);
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv[2] === "--pages") {
+  for (const n of APP_PAGES) fs.writeFileSync(path.join(ROOT, "app", n), appPage(n));
+  console.log("app/ のページを書き直しました");
+  process.exit(0);
+}
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const out = process.argv[2] ? path.resolve(process.argv[2]) : undefined;
   const { files, problems } = await build(out);

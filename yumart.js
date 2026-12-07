@@ -8,9 +8,9 @@
 ========================================================= */
 
 //#if WEB
-import { partArt, kakuArt, prizeArt } from "./yumart-art.js?v=20261202-app3";
+import { partArt, kakuArt, prizeArt } from "./yumart-art.js?v=20261207-app4";
 //#else
-//@ import { partArt } from "./yumart-art.js?v=20261202-app3";
+//@ import { partArt } from "./yumart-art.js?v=20261207-app4";
 //#endif
 
 let deps = null, root = null, stylesDone = false, token = 0;

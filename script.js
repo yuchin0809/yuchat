@@ -4087,7 +4087,7 @@ const APP_PLAY_VIEWS = ["derby", "yuworld", "economy", "games"];
 //#if WEB
 const APP_VIEW_TITLES = { chat: "チャット", play: "あそぶ", derby: "ゆうダービー", yuworld: "ゆうワールド", games: "ゆうワールド", economy: "ゆう経済", mart: "ゆうマート", yureal: "YuSnap β", announcements: "お知らせ", mypage: "マイページ", usermanage: "ユーザー管理" };
 //#else
-//@ const APP_VIEW_TITLES = { chat: "チャット", play: "あそぶ", yuworld: "ゆうワールド", games: "ゆうワールド", economy: "ゆう経済", mart: "ゆうマート", yureal: "YuSnap β", announcements: "お知らせ", mypage: "マイページ", usermanage: "ユーザー管理" };
+//@ const APP_VIEW_TITLES = { chat: "チャット", play: "あそぶ", yuworld: "ゆうワールド", games: "ゆうワールド", economy: "ゆう経済", mart: "ゆうマート", yureal: "YuSnap", announcements: "お知らせ", mypage: "マイページ", usermanage: "ユーザー管理" };
 //#endif
 const appHeaderTitle = document.getElementById("appHeaderTitle");
 const appPlusMenu = document.getElementById("appPlusMenu");
@@ -4202,7 +4202,7 @@ function lazyCaller(mod, name) {
 const adminCfg = () => ({ callAdmin: (action, payload) => callAdminApi(action, payload), isAdmin: () => isAdminUser(), esc: (v) => escapeHTML(v) });
 
 /* 🎡 ゆうワールド（お店の一覧）。トークン・ユーザー名・最上位管理者かどうかは呼ばれた時点の状態を使う */
-const lazyYuWorld = lazyModule("./yuworld.js?v=20261202-app3", (m) => m.initYuWorld({
+const lazyYuWorld = lazyModule("./yuworld.js?v=20261207-app4", (m) => m.initYuWorld({
   openGame: (type) => openGameFromWorld(type),
   pendingInviteTypes: () => pendingGameInvites.map((invite) => invite.gameType),
   endpoint: NOTIFY_ENDPOINT.replace(/\/notify$/, "/yuslot"),
@@ -4241,7 +4241,7 @@ async function loadYurealConfig() {
 }
 
 /* 🏪 ゆうマート */
-const lazyYuMart = lazyModule("./yumart.js?v=20261202-app3", (m) => m.initYuMart({
+const lazyYuMart = lazyModule("./yumart.js?v=20261207-app4", (m) => m.initYuMart({
   endpoint: NOTIFY_ENDPOINT.replace(/\/notify$/, "/yuslot"),
   getToken: () => currentUser.getIdToken(),
   getUsername: () => username
@@ -4282,7 +4282,7 @@ const economyAdminReset = lazyCaller(lazyEconomyAdmin, "economyAdminReset");
 
 /* 🎲 ヨット / 🥊 消しバトの部屋の描画：読み込み前は準備中の表示を出し、読み込めたらもう一度描く */
 const lazyYachtRoom = lazyModule("./yuyacht.js?v=20261026-yacht6");
-const lazyKeshiRoom = lazyModule("./yukeshi-room.js?v=20261202-app3");
+const lazyKeshiRoom = lazyModule("./yukeshi-room.js?v=20261207-app4");
 const lazyBilliardsRoom = lazyModule("./yubilliards.js?v=20261112-all1");
 function lazyRoomRenderer(mod, name) {
   return (boardEl, room, c) => {
@@ -6475,9 +6475,14 @@ function initializeSafeRace() {
 
 const ADMIN_UID = "g51wzTvJFsZiYEfre5aDuDckJXY2";
 
+//#if WEB
 function isAdminUser() {
   return Boolean(currentUser && currentUser.uid === ADMIN_UID);
 }
+//#else
+//@ /* アプリには管理者の機能を入れないので、だれがログインしても、管理者としては扱わない（見える機能を、人によって変えない） */
+//@ function isAdminUser() { return false; }
+//#endif
 
 function updateAdminVisibility() {
   const admin = isAdminUser();
@@ -7791,16 +7796,22 @@ function normalizeAnnouncement(snap) {
     createdAt: toDateValue(data.createdAt),
     updatedAt: toDateValue(data.updatedAt),
     createdByName: String(data.createdByName || ""),
-    scope: String(data.scope || "")
+    scope: String(data.scope || ""),
+    app: data.app === true
   };
 }
 
 /* 「サイトだけ」のお知らせは、アプリ版では表示しない */
-function isShownAnnouncement(a) { return a.scope !== "web"; }
+//#if WEB
+function isShownAnnouncement() { return true; }   // サイトは、すべてのお知らせを出す（scope:"web" はサイトだけの話という印）
+//#else
+//@ /* アプリは、アプリにも出すと決めたお知らせ（app が true）だけを出す。古いお知らせや、サイトだけの話は出さない */
+//@ function isShownAnnouncement(a) { return a.app === true; }
+//#endif
 //#if WEB
 /* 公開するお知らせが、賭けに関係する話のときは「サイトだけ」の印を付ける（サーバーの isWebOnlyAnnouncement と同じ言葉） */
-const WEB_ONLY_ANNOUNCE_WORDS = /ダービー|競馬|馬券|オッズ|スロット|ゆうスロ|宝くじ|番くじ|くじ|確変|ジャックポット|賭け/i;
-function announcementScopeFields(title, body) { return WEB_ONLY_ANNOUNCE_WORDS.test(`${title}\n${body}`) ? { scope: "web" } : {}; }
+const WEB_ONLY_ANNOUNCE_WORDS = /ダービー|競馬|馬券|オッズ|スロット|ゆうスロ|宝くじ|番くじ|くじ|確変|ジャックポット|賭け|サポーター|ベータ|β/i;
+function announcementScopeFields(title, body) { return WEB_ONLY_ANNOUNCE_WORDS.test(`${title}\n${body}`) ? { scope: "web", app: false } : { app: true }; }
 //#else
 //@ function announcementScopeFields() { return {}; }
 //#endif

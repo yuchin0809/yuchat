@@ -211,6 +211,11 @@ const min = (m) => new Date(Date.now() + m * 60000);
   await ng("管理者：本文501文字は拒否", setDoc(doc(admin, "announcements/ann-x2"), annData({ body: ja500 + "本" })));
   await ng("管理者：空のタイトルは拒否", setDoc(doc(admin, "announcements/ann-x3"), annData({ title: "" })));
   await ng("管理者：決められた項目以外は拒否", setDoc(doc(admin, "announcements/ann-x4"), annData({ pinned: true })));
+  await ok("管理者：サイトだけのお知らせ（scope:'web'・app:false）を作成", setDoc(doc(admin, "announcements/ann-web"), annData({ scope: "web", app: false })));
+  await ok("管理者：アプリにも出すお知らせ（app:true）を作成", setDoc(doc(admin, "announcements/ann-app"), annData({ app: true })));
+  await ok("管理者：編集で scope・app を付ける", updateDoc(doc(admin, "announcements/ann-app"), { title: "変更", app: true, scope: "web", updatedAt: serverTimestamp() }));
+  await ng("管理者：scope は 'web' だけ", setDoc(doc(admin, "announcements/ann-x9"), annData({ scope: "all" })));
+  await ng("管理者：app は true/false だけ", setDoc(doc(admin, "announcements/ann-x10"), annData({ app: "yes" })));
   await ng("管理者：項目が足りないと拒否", setDoc(doc(admin, "announcements/ann-x5"), { title: "t", body: "b", createdAt: serverTimestamp(), updatedAt: serverTimestamp(), createdByUid: ADMIN }));
   await ng("管理者：作成者を他人にして作成は拒否", setDoc(doc(admin, "announcements/ann-x6"), annData({ createdByUid: "userA" })));
   await ng("管理者：作成日時を過去にして作成は拒否", setDoc(doc(admin, "announcements/ann-x7"), annData({ createdAt: new Date("2000-01-01") })));
@@ -229,7 +234,7 @@ const min = (m) => new Date(Date.now() + m * 60000);
   await ng("未ログイン：lastAnnouncementReadAt の更新（今まで通り拒否）", updateDoc(doc(anon, "users/alice"), { lastAnnouncementReadAt: serverTimestamp() }));
   {
     let n; await env.withSecurityRulesDisabled(async (ctx) => { n = (await getDocs(collection(ctx.firestore(), "announcements"))).size; });
-    if (n === 3) { pass++; log.push("PASS お知らせは許可された書き込みだけが反映（既存・自動ID・50/500文字の3件）"); } else { fail++; log.push(`FAIL お知らせの件数が ${n}`); }
+    if (n === 5) { pass++; log.push("PASS お知らせは許可された書き込みだけが反映（既存・自動ID・50/500文字・サイトだけ・アプリにも の5件）"); } else { fail++; log.push(`FAIL お知らせの件数が ${n}`); }
   }
 
   log.push("--- ⑨ users（ドキュメントIDはユーザー名）：書き込みは自分のデータだけ。管理者は名前の強制変更だけできる");
