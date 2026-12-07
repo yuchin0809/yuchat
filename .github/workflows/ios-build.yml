@@ -152,12 +152,13 @@ jobs:
 
       - name: ストア用のスクリーンショットを作る（いまのアプリの画面から）
         if: success()
+        continue-on-error: true   # 画像づくりに失敗しても、アプリの送信は止めない（送るかどうかは、シミュレーターでの確認で決める）
         run: |
           set -e
-          python3 -m pip install --quiet pillow
+          python3 -m venv "$RUNNER_TEMP/venv" && . "$RUNNER_TEMP/venv/bin/activate" && python -m pip install --quiet pillow
           F="/System/Library/Fonts/ヒラギノ角ゴシック W6.ttc"; [ -f "$F" ] || F=$(ls /System/Library/Fonts/*.ttc | head -1)
           R="$RUNNER_TEMP/sim/iphone/raw"; O="$RUNNER_TEMP/sim/store/iphone"; mkdir -p "$O"
-          YU_FONT="$F" python3 appstore/make_screenshots.py iphone "$O" \
+          YU_FONT="$F" python appstore/make_screenshots.py iphone "$O" \
             "$R/yuworld.png" "友達とゲームで\n対戦しよう" "$R/keshi.png" "自分だけの消しゴムで\n勝負しよう" \
             "$R/mart.png" "ゆうマートで\n売り買い" "$R/yusnap.png" "1日1回の写真\nYuSnap"
           mkdir -p "$RUNNER_TEMP/sim/store/ipad"; cp "$RUNNER_TEMP/sim/ipad/raw/"*.png "$RUNNER_TEMP/sim/store/ipad/" || true
