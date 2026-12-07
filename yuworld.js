@@ -161,6 +161,7 @@ async function loadConfigAndRender() {
   state.isTopAdmin = cfg.isTopAdmin === true;
 //#else
 //@   state.isTopAdmin = false;   // アプリでは、管理者として扱わない（見える機能を、人によって変えない）
+//@   state.yachtPublished = state.keshiPublished = state.billiardsPublished = state.billiardsAllowed = true;   // アプリでは、お店をいつも出す（サーバーの設定で隠さない）
 //#endif
   state.open = cfg.open !== false;
   if (typeof cfg.serverNowMs === "number") state.clockOffset = cfg.serverNowMs - Date.now();
