@@ -38,7 +38,10 @@ for i in $(seq 1 420); do
   sleep 1
   # 「SIMCHECK SHOT 名前」が来たら、その画面を撮る（アプリは撮るあいだ待っている）
   for s in $(grep -a -o "SIMCHECK SHOT [a-z0-9-]*" "$R" 2>/dev/null | awk '{print $3}'); do
-    case " $done_shots " in *" $s "*) ;; *) sleep 1; xcrun simctl io "$DEV" screenshot "$OUT/raw/$s.png" >/dev/null 2>&1 && echo "shot: $s"; done_shots="$done_shots $s";; esac
+    case " $done_shots " in *" $s "*) ;; *)
+      sleep 1
+      for t in 1 2 3; do xcrun simctl io "$DEV" screenshot "$OUT/raw/$s.png" >/dev/null 2>&1 && [ -s "$OUT/raw/$s.png" ] && { echo "shot: $s"; break; }; echo "shot retry: $s"; sleep 1; done
+      done_shots="$done_shots $s";; esac
   done
   [ $((i % 10)) -eq 0 ] && xcrun simctl io "$DEV" screenshot "$OUT/progress-$(printf %03d $i).png" >/dev/null 2>&1 || true
   grep -a -q "SIMCHECK DONE" "$R" 2>/dev/null && break

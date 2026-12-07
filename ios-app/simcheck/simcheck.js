@@ -31,7 +31,7 @@
     throw new Error(`止まった：${label}（${ms / 1000}秒）`);
   }
   // ストア用の画面：ワークフローが「SHOT 名前」を見て撮る。そのあいだ待つ
-  async function shot(name) { await sleep(2500); log("SHOT", name); await sleep(4000); }
+  async function shot(name) { await sleep(2500); log("SHOT", name); await sleep(7000); }
   // 審査で「未完成」に見える表示が出ていないか
   function checkNotPreparing(where) {
     const text = document.body.innerText || "";

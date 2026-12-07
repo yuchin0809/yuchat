@@ -158,9 +158,10 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/venv" && . "$RUNNER_TEMP/venv/bin/activate" && python -m pip install --quiet pillow
           F="/System/Library/Fonts/ヒラギノ角ゴシック W6.ttc"; [ -f "$F" ] || F=$(ls /System/Library/Fonts/*.ttc | head -1)
           R="$RUNNER_TEMP/sim/iphone/raw"; O="$RUNNER_TEMP/sim/store/iphone"; mkdir -p "$O"
-          YU_FONT="$F" python appstore/make_screenshots.py iphone "$O" \
-            "$R/yuworld.png" "友達とゲームで\n対戦しよう" "$R/keshi.png" "自分だけの消しゴムで\n勝負しよう" \
-            "$R/mart.png" "ゆうマートで\n売り買い" "$R/yusnap.png" "1日1回の写真\nYuSnap"
+          ARGS=()   # 撮れた画面だけで作る
+          add() { [ -s "$R/$1.png" ] && ARGS+=("$R/$1.png" "$2") || echo "::warning::$1 の画面がありません"; }
+          add yuworld "友達とゲームで\n対戦しよう"; add keshi "自分だけの消しゴムで\n勝負しよう"; add mart "ゆうマートで\n売り買い"; add yusnap "1日1回の写真\nYuSnap"
+          YU_FONT="$F" python appstore/make_screenshots.py iphone "$O" "${ARGS[@]}"
           mkdir -p "$RUNNER_TEMP/sim/store/ipad"; cp "$RUNNER_TEMP/sim/ipad/raw/"*.png "$RUNNER_TEMP/sim/store/ipad/" || true
           ls -la "$RUNNER_TEMP/sim/store/"*
           # 確認用に、小さくしてログにも残す
