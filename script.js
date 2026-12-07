@@ -3607,7 +3607,7 @@ if (IN_NATIVE_APP) {   // あそぶのタイルの説明から、賭けのゲー
   const t = document.querySelector('.play-tile[data-goto="yuworld"]:not([data-game-open]) span');
   if (t) t.textContent = "ゲーム・お店";
 }
-const NATIVE_OLD_TEXT = "このアプリは古い版のため、通知が使えません。TestFlight（App Store）から、最新版に更新してください。";
+const NATIVE_OLD_TEXT = "このアプリは古い版のため、通知が使えません。App Store から、最新版に更新してください。";
 const NATIVE_FM = IN_NATIVE_APP ? (window.Capacitor?.registerPlugin?.("FirebaseMessaging") || null) : null;
 async function notifyPermission() {   // "granted" | "denied" | "default" | "unsupported"
   if (NATIVE_FM) {
@@ -4087,7 +4087,7 @@ const APP_PLAY_VIEWS = ["derby", "yuworld", "economy", "games"];
 //#if WEB
 const APP_VIEW_TITLES = { chat: "チャット", play: "あそぶ", derby: "ゆうダービー", yuworld: "ゆうワールド", games: "ゆうワールド", economy: "ゆう経済", mart: "ゆうマート", yureal: "YuSnap β", announcements: "お知らせ", mypage: "マイページ", usermanage: "ユーザー管理" };
 //#else
-//@ const APP_VIEW_TITLES = { chat: "チャット", play: "あそぶ", yuworld: "ゆうワールド", games: "ゆうワールド", economy: "ゆう経済", mart: "ゆうマート", yureal: "YuSnap β", announcements: "お知らせ", mypage: "マイページ", usermanage: "ユーザー管理" };
+//@ const APP_VIEW_TITLES = { chat: "チャット", play: "あそぶ", yuworld: "ゆうワールド", games: "ゆうワールド", economy: "ゆう経済", mart: "ゆうマート", yureal: "YuSnap", announcements: "お知らせ", mypage: "マイページ", usermanage: "ユーザー管理" };
 //#endif
 const appHeaderTitle = document.getElementById("appHeaderTitle");
 const appPlusMenu = document.getElementById("appPlusMenu");
@@ -4199,10 +4199,12 @@ function lazyCaller(mod, name) {
   return (...args) => { const m = mod.get(); return m ? m[name](...args) : undefined; };
 }
 
+//#if WEB
 const adminCfg = () => ({ callAdmin: (action, payload) => callAdminApi(action, payload), isAdmin: () => isAdminUser(), esc: (v) => escapeHTML(v) });
+//#endif
 
 /* 🎡 ゆうワールド（お店の一覧）。トークン・ユーザー名・最上位管理者かどうかは呼ばれた時点の状態を使う */
-const lazyYuWorld = lazyModule("./yuworld.js?v=20261202-app3", (m) => m.initYuWorld({
+const lazyYuWorld = lazyModule("./yuworld.js?v=20261207-app4", (m) => m.initYuWorld({
   openGame: (type) => openGameFromWorld(type),
   pendingInviteTypes: () => pendingGameInvites.map((invite) => invite.gameType),
   endpoint: NOTIFY_ENDPOINT.replace(/\/notify$/, "/yuslot"),
@@ -4228,6 +4230,7 @@ const lazyYureal = lazyModule("./yureal.js?v=20261112-sn7", (m) => m.initYureal(
 }));
 const openYurealView = () => { showLazyPlaceholder("yurealRoot"); return lazyOpener(lazyYureal, "openYurealView", () => currentViewName === "yureal")(); };
 const stopYurealView = lazyCaller(lazyYureal, "stopYurealView");
+//#if WEB
 async function loadYurealConfig() {
   if (!currentUser || yurealLoadedFor === currentUser.uid) return;
   yurealLoadedFor = currentUser.uid;
@@ -4239,9 +4242,13 @@ async function loadYurealConfig() {
   } catch (error) { yurealAllowed = false; }
   yurealTabButton?.classList.toggle("hidden", !yurealAllowed);
 }
+//#else
+//@ /* アプリは、YuSnap をいつも出す（サーバーの設定で、出したり隠したりしない） */
+//@ function loadYurealConfig() { yurealAllowed = true; yurealTabButton?.classList.remove("hidden"); }
+//#endif
 
 /* 🏪 ゆうマート */
-const lazyYuMart = lazyModule("./yumart.js?v=20261202-app3", (m) => m.initYuMart({
+const lazyYuMart = lazyModule("./yumart.js?v=20261207-app4", (m) => m.initYuMart({
   endpoint: NOTIFY_ENDPOINT.replace(/\/notify$/, "/yuslot"),
   getToken: () => currentUser.getIdToken(),
   getUsername: () => username
@@ -4273,16 +4280,20 @@ const adminWinnersReset = lazyCaller(lazyAdminWinners, "kakuWinnersReset");
 //@ const adminWinnersOpen = () => {};
 //@ const adminWinnersReset = () => {};
 //#endif
+//#if WEB
 const lazyKeshiEnroll = lazyModule("./yukeshi-admin.js?v=20261026-ltd10", (m) => m.keshiEnrollInit(adminCfg()));
 const keshiEnrollOpen = lazyOpener(lazyKeshiEnroll, "keshiEnrollOpen", () => currentViewName === "usermanage");
 const keshiEnrollReset = lazyCaller(lazyKeshiEnroll, "keshiEnrollReset");
 const lazyEconomyAdmin = lazyModule("./yueconomy-admin.js?v=20261111-rep1", (m) => m.economyAdminInit(adminCfg()));
 const economyAdminOpen = lazyOpener(lazyEconomyAdmin, "economyAdminOpen", () => currentViewName === "usermanage");
 const economyAdminReset = lazyCaller(lazyEconomyAdmin, "economyAdminReset");
+//#else
+//@ const keshiEnrollOpen = () => {}, keshiEnrollReset = () => {}, economyAdminOpen = () => {}, economyAdminReset = () => {};
+//#endif
 
 /* 🎲 ヨット / 🥊 消しバトの部屋の描画：読み込み前は準備中の表示を出し、読み込めたらもう一度描く */
 const lazyYachtRoom = lazyModule("./yuyacht.js?v=20261026-yacht6");
-const lazyKeshiRoom = lazyModule("./yukeshi-room.js?v=20261202-app3");
+const lazyKeshiRoom = lazyModule("./yukeshi-room.js?v=20261207-app4");
 const lazyBilliardsRoom = lazyModule("./yubilliards.js?v=20261112-all1");
 function lazyRoomRenderer(mod, name) {
   return (boardEl, room, c) => {
@@ -4469,6 +4480,11 @@ async function loadMyPageStats() {
    ・自動処理が作るまとめ rankings/assets を1件読むだけ（users は読まない）。13:00 に作り、9:00〜16:59 は1時間おきに更新する
    ・総資産 = 手持ちコイン + 銀行預金 + 保有株の評価額 − 借入残高。全ユーザーが対象・同額は同じ順位
    ・読み込んだものは、9:00〜16:59 は20分、それ以外は次の13:00 の更新まで使い回す（画面を開くたびに読み直さない） */
+//#if WEB
+const rankingAdminButton = (user) => (isAdminUser() ? `<button type="button" class="ranking-admin-rename secondary" data-admin-rename="${escapeHTML(user.name)}">名前を変更</button>` : "");
+//#else
+//@ const rankingAdminButton = () => "";
+//#endif
 async function renderAssetRankingInto(targetEl) {
   const session = appSessionSeq;
   if (!targetEl) return;
@@ -4499,7 +4515,7 @@ async function renderAssetRankingInto(targetEl) {
           <div class="ranking-name">${escapeHTML(user.name)}${user.name === username ? "（あなた）" : ""}</div>
           <div class="ranking-score">💰 ${formatCoins(user.total)}</div>
         </div>
-        ${isAdminUser() ? `<button type="button" class="ranking-admin-rename secondary" data-admin-rename="${escapeHTML(user.name)}">名前を変更</button>` : ""}`;
+        ${rankingAdminButton(user)}`;
       return item;
     };
     top.forEach((user) => targetEl.appendChild(row(user)));
@@ -6473,11 +6489,15 @@ function initializeSafeRace() {
      管理者以外が管理用のデータを直接書き換えようとしても拒否される
 ========================================================= */
 
+//#if WEB
 const ADMIN_UID = "g51wzTvJFsZiYEfre5aDuDckJXY2";
-
 function isAdminUser() {
   return Boolean(currentUser && currentUser.uid === ADMIN_UID);
 }
+//#else
+//@ /* アプリには管理者の機能を入れないので、だれがログインしても、管理者としては扱わない（見える機能を、人によって変えない） */
+//@ function isAdminUser() { return false; }
+//#endif
 
 function updateAdminVisibility() {
   const admin = isAdminUser();
@@ -6492,6 +6512,7 @@ function updateAdminVisibility() {
 //#endif
 }
 
+//#if WEB
 /* =========================================================
    管理者によるユーザー名の強制変更（ランキングの「名前を変更」から）
    ・ユーザーのデータは users/{名前}（名前がドキュメントID）なので、通常の名前変更と同じく
@@ -6588,6 +6609,9 @@ document.addEventListener("click", (event) => {
 });
 
 /* 自分のユーザーデータが消えたとき：uid で探し直し、別の名前になっていれば（管理者が変更した）その名前で読み込み直す */
+//#else
+//@ const adminRenameInFlight = false;
+//#endif
 let renameCheckInFlight = false;
 async function checkRenamedByAdmin() {
   /* 管理者が自分自身の名前を変えている途中は、変更の処理（友達・グループ・メッセージの書き換え）が終わってから読み込み直す */
@@ -7791,16 +7815,22 @@ function normalizeAnnouncement(snap) {
     createdAt: toDateValue(data.createdAt),
     updatedAt: toDateValue(data.updatedAt),
     createdByName: String(data.createdByName || ""),
-    scope: String(data.scope || "")
+    scope: String(data.scope || ""),
+    app: data.app === true
   };
 }
 
 /* 「サイトだけ」のお知らせは、アプリ版では表示しない */
-function isShownAnnouncement(a) { return a.scope !== "web"; }
+//#if WEB
+function isShownAnnouncement() { return true; }   // サイトは、すべてのお知らせを出す（scope:"web" はサイトだけの話という印）
+//#else
+//@ /* アプリは、アプリにも出すと決めたお知らせ（app が true）だけを出す。古いお知らせや、サイトだけの話は出さない */
+//@ function isShownAnnouncement(a) { return a.app === true; }
+//#endif
 //#if WEB
 /* 公開するお知らせが、賭けに関係する話のときは「サイトだけ」の印を付ける（サーバーの isWebOnlyAnnouncement と同じ言葉） */
-const WEB_ONLY_ANNOUNCE_WORDS = /ダービー|競馬|馬券|オッズ|スロット|ゆうスロ|宝くじ|番くじ|くじ|確変|ジャックポット|賭け/i;
-function announcementScopeFields(title, body) { return WEB_ONLY_ANNOUNCE_WORDS.test(`${title}\n${body}`) ? { scope: "web" } : {}; }
+const WEB_ONLY_ANNOUNCE_WORDS = /ダービー|競馬|馬券|オッズ|スロット|ゆうスロ|宝くじ|番くじ|くじ|確変|ジャックポット|賭け|サポーター|ベータ|β/i;
+function announcementScopeFields(title, body) { return WEB_ONLY_ANNOUNCE_WORDS.test(`${title}\n${body}`) ? { scope: "web", app: false } : { app: true }; }
 //#else
 //@ function announcementScopeFields() { return {}; }
 //#endif
@@ -7947,6 +7977,7 @@ document.getElementById("announcementsList")?.addEventListener("keydown", (event
   toggleAnnouncement(card.dataset.announcementId);
 });
 
+//#if WEB
 /* ----- 📢 お知らせ管理（管理者だけ） ----- */
 
 function renderAnnouncementAdminList() {
@@ -8063,6 +8094,11 @@ document.getElementById("announcementAdminList")?.addEventListener("click", asyn
     }
   }
 });
+
+//#else
+//@ function resetAnnouncementForm() {}
+//@ function renderAnnouncementAdminList() {}
+//#endif
 
 /* =========================================================
    ゲーム部屋 共通

@@ -149,12 +149,15 @@ service cloud.firestore {
         && request.resource.data.createdByUid == request.auth.uid;
       allow update: if isAdmin()
         && isValidAnnouncement(request.resource.data)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'body', 'updatedAt'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'body', 'updatedAt', 'scope', 'app'])
         && request.resource.data.updatedAt == request.time;
       allow delete: if isAdmin();
 
       function isValidAnnouncement(data) {
-        return data.keys().hasOnly(['title', 'body', 'createdAt', 'updatedAt', 'createdByUid', 'createdByName'])
+        // scope：'web'＝サイトだけ（賭けなどの話）／app：true＝アプリにも出す（アプリは app が true のお知らせだけを出す）
+        return data.keys().hasOnly(['title', 'body', 'createdAt', 'updatedAt', 'createdByUid', 'createdByName', 'scope', 'app'])
+          && (!('scope' in data) || data.scope == 'web')
+          && (!('app' in data) || data.app is bool)
           && data.keys().hasAll(['title', 'body', 'createdAt', 'updatedAt', 'createdByUid', 'createdByName'])
           && data.title is string && data.title.size() >= 1 && data.title.size() <= 50
           && data.body is string && data.body.size() >= 1 && data.body.size() <= 500

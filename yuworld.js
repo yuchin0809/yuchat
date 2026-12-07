@@ -22,12 +22,12 @@
 /* 🎟 ゆう宝くじ売り場の画面（別ファイル。Worker の lottery* アクションを呼んで表示するだけ） */
 import { renderLottery, stopLottery } from "./yulottery.js?v=20261027-draw1";
 /* 🎊 ゆう番くじ（発売前のお知らせの画面） */
-import { renderBankuji, stopBankuji, BANKUJI_SALE_MS } from "./yubankuji.js?v=20261202-app3";
+import { renderBankuji, stopBankuji, BANKUJI_SALE_MS } from "./yubankuji.js?v=20261207-app4";
 //#endif
 import { renderYacht, stopYacht } from "./yuyacht.js?v=20261026-yacht6";
 import { renderBilliards, stopBilliards } from "./yubilliards.js?v=20261112-all1";
-import { renderKeshi, stopKeshi } from "./yukeshi.js?v=20261202-app3";
-import { eraserIcon, keshiLeagueTag } from "./yukeshi-core.js?v=20261202-app3";
+import { renderKeshi, stopKeshi } from "./yukeshi.js?v=20261207-app4";
+import { eraserIcon, keshiLeagueTag } from "./yukeshi-core.js?v=20261207-app4";
 //#if WEB
 /* 🌈 確変台のパネル（台の一覧の上）。抽選・先着・通知設定。Worker の kaku* アクションを呼んで表示するだけ */
 import { kakuInit, kakuPanelHtml, kakuBind, kakuMachineInfo, startKaku, stopKaku, refreshKaku } from "./yukaku.js?v=20261027-move2";
@@ -157,7 +157,12 @@ async function loadConfigAndRender() {
   state.keshiPublished = cfg.keshiPublished === true;
   state.billiardsPublished = cfg.billiardsPublished === true;
   state.billiardsAllowed = cfg.billiardsAllowed === true;   // サポーター（または管理者）か
+//#if WEB
   state.isTopAdmin = cfg.isTopAdmin === true;
+//#else
+//@   state.isTopAdmin = false;   // アプリでは、管理者として扱わない（見える機能を、人によって変えない）
+//@   state.yachtPublished = state.keshiPublished = state.billiardsPublished = state.billiardsAllowed = true;   // アプリでは、お店をいつも出す（サーバーの設定で隠さない）
+//#endif
   state.open = cfg.open !== false;
   if (typeof cfg.serverNowMs === "number") state.clockOffset = cfg.serverNowMs - Date.now();
   state.screen = "shop"; render();   // お店の一覧は誰でも見られる（準備中のお店があっても、オセロなどのゲームは遊べる）。準備中のお店は、開くときに断る

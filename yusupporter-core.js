@@ -180,6 +180,7 @@ export function playKakuEffect() {
 }
 //#endif
 
+//#if WEB
 /* 新しい機能を、サポーターが先に遊べるか。featureId の公開日時（ミリ秒）を渡す：
    サポーターは公開日時から、そうでない人は、さらに EARLY_ACCESS_MS（1週間）あとから遊べる */
 export const EARLY_ACCESS_MS = 7 * 86400000;
@@ -188,6 +189,7 @@ export function isFeatureOpen(openAtMs, now = Date.now()) {
   if (!Number.isFinite(at)) return true;
   return now >= (isMeSupporter() ? at : at + EARLY_ACCESS_MS);
 }
+//#endif
 
 /* ---------- 画面のレイアウト（サポーターは、Web版でもアプリ版のレイアウトを試せる。この端末だけの設定） ----------
    ・"std"＝ふつう（Web版）／"app"＝アプリ版のレイアウト（html に app-mode が付く。幅 700px 以下で、下のタブ5つ・会話の一覧など）

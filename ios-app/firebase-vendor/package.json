@@ -1,0 +1,8 @@
+{
+  "name": "yuchat-firebase-vendor",
+  "private": true,
+  "description": "iPhone アプリに入れる Firebase（サイトと同じ版）。アプリが起動するたびにネットから部品を読み込まないように、ビルドで vendor/firebase.js にまとめる（ios-app/build-www.mjs）",
+  "dependencies": {
+    "firebase": "12.19.0"
+  }
+}
