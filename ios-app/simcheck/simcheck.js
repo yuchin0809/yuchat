@@ -31,7 +31,17 @@
     throw new Error(`止まった：${label}（${ms / 1000}秒）`);
   }
   // ストア用の画面：ワークフローが「SHOT 名前」を見て撮る。そのあいだ待つ
-  async function shot(name) { await sleep(2500); log("SHOT", name); await sleep(7000); }
+  // 撮る前に、人と同じように案内（パスワードの設定など）を「あとで」で閉じる。撮り終わるまで（Mac 側の受け口が「撮った」と返すまで）待つ
+  function closeDialogs() { el("setPasswordSkipButton")?.click(); }
+  async function shot(name) {
+    closeDialogs(); await sleep(2500); closeDialogs(); await sleep(500);
+    log("SHOT", name);
+    for (let i = 0; i < 60; i++) {
+      await sleep(500);
+      try { const r = await fetch(`http://127.0.0.1:8899/ack/${name}`); if (r.ok) return; } catch (_) { /* まだ */ }
+    }
+    log("shot timeout", name);
+  }
   // 審査で「未完成」に見える表示が出ていないか
   function checkNotPreparing(where) {
     const text = document.body.innerText || "";
@@ -78,6 +88,7 @@
           await sleep(3000);
           log("yuworld", g);
           checkNotPreparing(`ゆうワールド ${g}`);
+          if (g === "#ywOpenKeshi") await shot("keshi");
           const back = document.querySelector(".yw-back, [data-back], #ywBack");
           if (back) back.click(); else b.click();
           await sleep(1500);
@@ -95,7 +106,7 @@
       log("tile", goto, game, "→", document.body.dataset.view);
       checkNotPreparing(`あそぶ ${goto} ${game}`);
       if (goto === "yuworld" && !game) await shot("yuworld");
-      if (game === "keshi") await shot("keshi");
+
       if (goto === "yuworld" && !game) {
         const games = [...new Set([...document.querySelectorAll("#yuworldView [data-game], #yuworldView .yw-shop-card[id]")].map((x) => x.dataset.game || `#${x.id}`))];
         for (const g of games) {
@@ -106,6 +117,7 @@
           card.click(); await sleep(3500);
           log("yuworld", g);
           checkNotPreparing(`ゆうワールド ${g}`);
+          if (g === "#ywOpenKeshi") await shot("keshi");
           document.querySelectorAll(".modal-overlay .modal-close, .group-modal [data-close], .yw-back").forEach((b) => { try { b.click(); } catch (_) { /* なし */ } });
         }
       }

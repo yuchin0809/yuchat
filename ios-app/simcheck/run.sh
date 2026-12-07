@@ -28,9 +28,14 @@ class H(http.server.BaseHTTPRequestHandler):
         n = int(self.headers.get("Content-Length") or 0)
         open(out, "ab").write(self.rfile.read(n) + b"\n")
         self.send_response(204); self.send_header("Access-Control-Allow-Origin", "*"); self.end_headers()
+    def do_GET(self):   # /ack/<名前>：その画面を撮り終わったか（撮り終わるまで、アプリは待つ）
+        import os
+        name = self.path.rsplit("/", 1)[-1]
+        ok = os.path.exists(os.path.join(sys.argv[2], name + ".done"))
+        self.send_response(200 if ok else 404); self.send_header("Access-Control-Allow-Origin", "*"); self.end_headers()
     def log_message(self, *a): pass
 http.server.HTTPServer(("127.0.0.1", 8899), H).serve_forever()
-' "$R" &
+' "$R" "$OUT/raw" &
 SRV=$!
 xcrun simctl launch --console-pty --terminate-running-process "$DEV" jp.yuchat.app > "$OUT/app.log" 2>&1 &
 done_shots=""
@@ -39,11 +44,11 @@ for i in $(seq 1 420); do
   # 「SIMCHECK SHOT 名前」が来たら、その画面を撮る（アプリは撮るあいだ待っている）
   for s in $(grep -a -o "SIMCHECK SHOT [a-z0-9-]*" "$R" 2>/dev/null | awk '{print $3}'); do
     case " $done_shots " in *" $s "*) ;; *)
-      sleep 1
       for t in 1 2 3; do xcrun simctl io "$DEV" screenshot "$OUT/raw/$s.png" >/dev/null 2>&1 && [ -s "$OUT/raw/$s.png" ] && { echo "shot: $s"; break; }; echo "shot retry: $s"; sleep 1; done
+      : > "$OUT/raw/$s.done"
       done_shots="$done_shots $s";; esac
   done
-  [ $((i % 10)) -eq 0 ] && xcrun simctl io "$DEV" screenshot "$OUT/progress-$(printf %03d $i).png" >/dev/null 2>&1 || true
+  [ $((i % 20)) -eq 0 ] && xcrun simctl io "$DEV" screenshot "$OUT/progress-$(printf %03d $i).png" >/dev/null 2>&1 || true
   grep -a -q "SIMCHECK DONE" "$R" 2>/dev/null && break
 done
 sleep 2; xcrun simctl io "$DEV" screenshot "$OUT/final.png" >/dev/null 2>&1 || true
